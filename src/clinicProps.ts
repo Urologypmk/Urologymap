@@ -1,0 +1,1230 @@
+import * as THREE from 'three';
+
+export interface MaterialPalette {
+  whiteCabinet: THREE.MeshStandardMaterial;
+  warmOak: THREE.MeshStandardMaterial;
+  darkWood: THREE.MeshStandardMaterial;
+  brushedSteel: THREE.MeshStandardMaterial;
+  chrome: THREE.MeshStandardMaterial;
+  matteDarkMetal: THREE.MeshStandardMaterial;
+  medicalTeal: THREE.MeshStandardMaterial;
+  medicalBlue: THREE.MeshStandardMaterial;
+  nurseGreen: THREE.MeshStandardMaterial;
+  curtainFabric: THREE.MeshStandardMaterial;
+  porcelain: THREE.MeshStandardMaterial;
+  fireRed: THREE.MeshStandardMaterial;
+  safetyYellow: THREE.MeshStandardMaterial;
+  exitGreenEmissive: THREE.MeshStandardMaterial;
+  glassPanel: THREE.MeshPhysicalMaterial;
+  leadGlass: THREE.MeshPhysicalMaterial;
+  screenEhr: THREE.MeshStandardMaterial;
+  screenXray: THREE.MeshStandardMaterial;
+  screenEndo: THREE.MeshStandardMaterial;
+  screenEcg: THREE.MeshStandardMaterial;
+  screenQueue: THREE.MeshStandardMaterial;
+  plantLeaf: THREE.MeshStandardMaterial;
+  potCeramic: THREE.MeshStandardMaterial;
+  cardboard: THREE.MeshStandardMaterial;
+  supplyBinBlue: THREE.MeshStandardMaterial;
+  supplyBinWhite: THREE.MeshStandardMaterial;
+  disposables: (THREE.Texture | THREE.Material)[];
+}
+
+function makeCanvasTexture(
+  width: number,
+  height: number,
+  maxAniso: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  repeat?: [number, number],
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  draw(ctx, width, height);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  if (repeat) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat[0], repeat[1]);
+  }
+  return tex;
+}
+
+export function createCorridorFloorTexture(maxAniso: number): THREE.CanvasTexture {
+  return makeCanvasTexture(
+    512,
+    512,
+    maxAniso,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#e7edf3';
+      ctx.fillRect(0, 0, w, h);
+      const step = 128;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const alt = ((x / step + y / step) % 2) === 0;
+          ctx.fillStyle = alt ? '#edf2f7' : '#e4ebf2';
+          ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+        }
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= w; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(w, i);
+        ctx.stroke();
+      }
+    },
+    [16, 10],
+  );
+}
+
+export function createSignTexture(
+  textTop: string,
+  textBottom: string,
+  bg: string,
+  fg: string,
+  maxAniso: number,
+): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 256, maxAniso, (ctx, w, h) => {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 64px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(textTop, w / 2, textBottom ? h * 0.38 : h * 0.5);
+    if (textBottom) {
+      ctx.font = 'bold 44px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(textBottom, w / 2, h * 0.72);
+    }
+  });
+}
+
+export function createLabelSprite(
+  title: string,
+  accentHex: string,
+  maxAniso: number,
+): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+
+  // Clean architectural label plate
+  const r = 18;
+  ctx.clearRect(0, 0, 512, 128);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(14, 18, 484, 92, r);
+  ctx.fill();
+
+  // Accent bar along top edge (subtle, architectural)
+  ctx.fillStyle = accentHex;
+  ctx.beginPath();
+  ctx.roundRect(14, 18, 484, 10, [r, r, 0, 0]);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(14, 18, 484, 92, r);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const fontSize = title.length > 15 ? 34 : 42;
+  ctx.font = `600 ${fontSize}px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif`;
+  ctx.fillText(title, 256, 70);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(3.4, 0.85, 1);
+  sprite.renderOrder = 20;
+  return sprite;
+}
+
+export function createMaterialPalette(
+  maxAniso: number,
+  isSoftwareGl: boolean,
+): MaterialPalette {
+  const disposables: (THREE.Texture | THREE.Material)[] = [];
+
+  const track = <T extends THREE.Texture | THREE.Material>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+
+  // Procedural EHR monitor screen
+  const ehrTex = track(
+    makeCanvasTexture(256, 160, maxAniso, (ctx, w, h) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, 0, w, 24);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(14, 38, 92, 54);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(118, 38, 124, 14);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(118, 60, 100, 8);
+      ctx.fillRect(118, 76, 114, 8);
+      // Vital line chart
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(14, 126);
+      for (let x = 14; x < 242; x += 18) {
+        ctx.lineTo(x + 6, 126);
+        ctx.lineTo(x + 9, 106);
+        ctx.lineTo(x + 12, 138);
+        ctx.lineTo(x + 15, 126);
+      }
+      ctx.stroke();
+    }),
+  );
+
+  // Procedural Chest X-Ray monitor
+  const xrayTex = track(
+    makeCanvasTexture(256, 192, maxAniso, (ctx, w, h) => {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, w, h);
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 12, w / 2, h / 2, 85);
+      grad.addColorStop(0, 'rgba(203, 213, 225, 0.85)');
+      grad.addColorStop(0.6, 'rgba(100, 116, 139, 0.45)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(20, 16, w - 40, h - 32);
+      // Spine & ribs silhouette
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+      ctx.fillRect(w / 2 - 7, 24, 14, 144);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 6; i++) {
+        const y = 44 + i * 20;
+        ctx.beginPath();
+        ctx.ellipse(w / 2, y, 54 - i * 2, 10, 0, 0, Math.PI);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText('CXR PA', 14, 24);
+    }),
+  );
+
+  // Procedural Endoscopy camera monitor
+  const endoTex = track(
+    makeCanvasTexture(256, 192, maxAniso, (ctx, w, h) => {
+      ctx.fillStyle = '#0c0a09';
+      ctx.fillRect(0, 0, w, h);
+      const grad = ctx.createRadialGradient(w * 0.54, h * 0.5, 8, w * 0.54, h * 0.5, 76);
+      grad.addColorStop(0, '#450a0a');
+      grad.addColorStop(0.45, '#e11d48');
+      grad.addColorStop(0.85, '#fb7185');
+      grad.addColorStop(1, '#881337');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(w * 0.54, h * 0.5, 74, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '12px monospace';
+      ctx.fillText('ENDO HD', 12, 24);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillText('LIVE', 12, 42);
+    }),
+  );
+
+  // Procedural ECG monitor
+  const ecgTex = track(
+    makeCanvasTexture(256, 160, maxAniso, (ctx, w, h) => {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(10, 50);
+      for (let x = 10; x < 175; x += 28) {
+        ctx.lineTo(x + 8, 50);
+        ctx.lineTo(x + 12, 24);
+        ctx.lineTo(x + 16, 66);
+        ctx.lineTo(x + 20, 50);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(10, 112);
+      for (let x = 10; x < 175; x += 24) {
+        ctx.quadraticCurveTo(x + 12, 86, x + 24, 112);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('74', 194, 58);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('99', 194, 120);
+    }),
+  );
+
+  // Queue TV Screen
+  const queueTex = track(
+    makeCanvasTexture(256, 160, maxAniso, (ctx, w, h) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(0, 0, w, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px "Noto Sans Thai", sans-serif';
+      ctx.fillText('คิวห้องตรวจโรค', 16, 23);
+      const rows = [
+        ['A012', 'ตรวจ 1'],
+        ['A015', 'ตรวจ 4'],
+        ['B008', 'X-Ray'],
+      ];
+      rows.forEach(([q, rm], idx) => {
+        const y = 52 + idx * 34;
+        ctx.fillStyle = idx === 0 ? '#1e3a5f' : '#1e293b';
+        ctx.fillRect(10, y - 14, w - 20, 28);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText(q, 20, y + 6);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '16px "Noto Sans Thai", sans-serif';
+        ctx.fillText(rm, 130, y + 6);
+      });
+    }),
+  );
+
+  return {
+    whiteCabinet: track(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.05 })),
+    warmOak: track(new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.62, metalness: 0.04 })),
+    darkWood: track(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.58, metalness: 0.05 })),
+    brushedSteel: track(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.86 })),
+    chrome: track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.94 })),
+    matteDarkMetal: track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 })),
+    medicalTeal: track(new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.72, metalness: 0.04 })),
+    medicalBlue: track(new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.68, metalness: 0.05 })),
+    nurseGreen: track(new THREE.MeshStandardMaterial({ color: 0x7cb342, roughness: 0.48, metalness: 0.06 })),
+    curtainFabric: track(
+      new THREE.MeshStandardMaterial({
+        color: 0xbae6fd,
+        roughness: 0.9,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+      }),
+    ),
+    porcelain: track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.04 })),
+    fireRed: track(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.35 })),
+    safetyYellow: track(new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.1 })),
+    exitGreenEmissive: track(
+      new THREE.MeshStandardMaterial({
+        color: 0x16a34a,
+        emissive: 0x22c55e,
+        emissiveIntensity: 0.85,
+        roughness: 0.3,
+      }),
+    ),
+    glassPanel: track(
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        roughness: 0.08,
+        metalness: 0.05,
+        transmission: isSoftwareGl ? 0 : 0.75,
+        transparent: true,
+        opacity: isSoftwareGl ? 0.32 : 0.88,
+        ior: 1.5,
+        thickness: 0.2,
+      }),
+    ),
+    leadGlass: track(
+      new THREE.MeshPhysicalMaterial({
+        color: 0xb45309,
+        roughness: 0.12,
+        metalness: 0.08,
+        transmission: isSoftwareGl ? 0 : 0.65,
+        transparent: true,
+        opacity: isSoftwareGl ? 0.42 : 0.85,
+        ior: 1.7,
+        thickness: 0.3,
+      }),
+    ),
+    screenEhr: track(new THREE.MeshStandardMaterial({ map: ehrTex, emissiveMap: ehrTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.22 })),
+    screenXray: track(new THREE.MeshStandardMaterial({ map: xrayTex, emissiveMap: xrayTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.2 })),
+    screenEndo: track(new THREE.MeshStandardMaterial({ map: endoTex, emissiveMap: endoTex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.2 })),
+    screenEcg: track(new THREE.MeshStandardMaterial({ map: ecgTex, emissiveMap: ecgTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.2 })),
+    screenQueue: track(new THREE.MeshStandardMaterial({ map: queueTex, emissiveMap: queueTex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.25 })),
+    plantLeaf: track(new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.78, metalness: 0.0 })),
+    potCeramic: track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.05 })),
+    cardboard: track(new THREE.MeshStandardMaterial({ color: 0xc29b6e, roughness: 0.88, metalness: 0.0 })),
+    supplyBinBlue: track(new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45, metalness: 0.08 })),
+    supplyBinWhite: track(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.52, metalness: 0.04 })),
+    disposables,
+  };
+}
+
+function addShadowed(
+  parent: THREE.Object3D,
+  geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  x: number,
+  y: number,
+  z: number,
+  rotY = 0,
+  cast = true,
+): THREE.Mesh {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.y = rotY;
+  m.castShadow = cast;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/** 8-part Medical Examination Bed + Step Stool + Privacy Curtain */
+export function createExamBed(p: MaterialPalette, includeCurtain = true): THREE.Group {
+  const g = new THREE.Group();
+  // 4 steel legs
+  const legGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.62, 10);
+  const legPos: [number, number][] = [
+    [-0.82, -0.32],
+    [0.82, -0.32],
+    [-0.82, 0.32],
+    [0.82, 0.32],
+  ];
+  legPos.forEach(([lx, lz]) => addShadowed(g, legGeo, p.brushedSteel, lx, 0.31, lz));
+  // Under-frame rails
+  addShadowed(g, new THREE.BoxGeometry(1.72, 0.06, 0.7), p.whiteCabinet, 0, 0.61, 0);
+  // Main padded vinyl mattress
+  addShadowed(g, new THREE.BoxGeometry(1.38, 0.13, 0.74), p.medicalTeal, 0.18, 0.705, 0);
+  // Articulated inclined headrest cushion
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.11, 0.72), p.medicalTeal);
+  head.position.set(-0.68, 0.79, 0);
+  head.rotation.z = -0.32;
+  head.castShadow = true;
+  head.receiveShadow = true;
+  g.add(head);
+  // White disposable sanitary paper strip
+  addShadowed(g, new THREE.BoxGeometry(1.15, 0.015, 0.54), p.porcelain, 0.12, 0.775, 0, 0, false);
+  // Pillow
+  addShadowed(g, new THREE.BoxGeometry(0.28, 0.08, 0.48), p.whiteCabinet, -0.7, 0.87, 0);
+  // Stainless 2-step stool alongside bed
+  addShadowed(g, new THREE.BoxGeometry(0.4, 0.04, 0.28), p.matteDarkMetal, -0.1, 0.2, 0.56);
+  addShadowed(g, new THREE.CylinderGeometry(0.015, 0.015, 0.2, 8), p.chrome, -0.26, 0.1, 0.46);
+  addShadowed(g, new THREE.CylinderGeometry(0.015, 0.015, 0.2, 8), p.chrome, 0.06, 0.1, 0.46);
+  addShadowed(g, new THREE.CylinderGeometry(0.015, 0.015, 0.2, 8), p.chrome, -0.26, 0.1, 0.66);
+  addShadowed(g, new THREE.CylinderGeometry(0.015, 0.015, 0.2, 8), p.chrome, 0.06, 0.1, 0.66);
+
+  if (includeCurtain) {
+    // Curtain rod & pleated curtain along front side
+    addShadowed(g, new THREE.CylinderGeometry(0.015, 0.015, 1.95, 8), p.chrome, 0, 1.95, 0.58, 0, false);
+    const rod = g.children[g.children.length - 1];
+    rod.rotation.z = Math.PI / 2;
+    const curtain = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.45), p.curtainFabric);
+    curtain.position.set(0.58, 1.22, 0.58);
+    g.add(curtain);
+  }
+  return g;
+}
+
+/** 6-part Swivel Office / Doctor Chair */
+export function createSwivelChair(p: MaterialPalette, seatMat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  // 5-star base hub + stem
+  addShadowed(g, new THREE.CylinderGeometry(0.24, 0.26, 0.05, 12), p.matteDarkMetal, 0, 0.04, 0);
+  addShadowed(g, new THREE.CylinderGeometry(0.032, 0.038, 0.4, 10), p.chrome, 0, 0.24, 0);
+  // Cushioned seat
+  addShadowed(g, new THREE.BoxGeometry(0.46, 0.08, 0.44), seatMat, 0, 0.46, 0);
+  // Curved backrest support + backrest
+  addShadowed(g, new THREE.BoxGeometry(0.42, 0.46, 0.06), seatMat, 0, 0.72, -0.2);
+  // Armrests
+  addShadowed(g, new THREE.BoxGeometry(0.05, 0.18, 0.3), p.matteDarkMetal, -0.23, 0.57, -0.02);
+  addShadowed(g, new THREE.BoxGeometry(0.05, 0.18, 0.3), p.matteDarkMetal, 0.23, 0.57, -0.02);
+  return g;
+}
+
+/** 5-part Visitor / Patient Chair */
+export function createVisitorChair(p: MaterialPalette, seatMat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  const legGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.44, 8);
+  [
+    [-0.19, -0.19],
+    [0.19, -0.19],
+    [-0.19, 0.19],
+    [0.19, 0.19],
+  ].forEach(([x, z]) => addShadowed(g, legGeo, p.chrome, x, 0.22, z));
+  addShadowed(g, new THREE.BoxGeometry(0.44, 0.06, 0.42), seatMat, 0, 0.45, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.42, 0.38, 0.05), seatMat, 0, 0.67, -0.19);
+  return g;
+}
+
+/** 9-part Clinical Doctor Desk + Monitor + Chairs */
+export function createDoctorDesk(p: MaterialPalette, screenMat?: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  // Oak desk surface
+  addShadowed(g, new THREE.BoxGeometry(1.42, 0.05, 0.72), p.warmOak, 0, 0.74, 0);
+  // White modesty panel & drawer pedestal
+  addShadowed(g, new THREE.BoxGeometry(1.36, 0.46, 0.04), p.whiteCabinet, 0, 0.48, 0.28);
+  addShadowed(g, new THREE.BoxGeometry(0.4, 0.68, 0.62), p.whiteCabinet, 0.48, 0.35, 0);
+  // Steel legs on left side
+  addShadowed(g, new THREE.BoxGeometry(0.05, 0.72, 0.64), p.brushedSteel, -0.66, 0.36, 0);
+  // Monitor stand + LCD display
+  addShadowed(g, new THREE.BoxGeometry(0.18, 0.02, 0.14), p.matteDarkMetal, 0.18, 0.775, 0.12);
+  addShadowed(g, new THREE.BoxGeometry(0.05, 0.16, 0.04), p.matteDarkMetal, 0.18, 0.86, 0.14);
+  addShadowed(g, new THREE.BoxGeometry(0.52, 0.34, 0.03), p.matteDarkMetal, 0.18, 1.03, 0.13);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.29), screenMat ?? p.screenEhr);
+  screen.position.set(0.18, 1.03, 0.112);
+  screen.rotation.y = Math.PI;
+  g.add(screen);
+  // Keyboard
+  addShadowed(g, new THREE.BoxGeometry(0.36, 0.015, 0.13), p.matteDarkMetal, 0.15, 0.775, -0.1, 0, false);
+  // Medical chart folder
+  addShadowed(g, new THREE.BoxGeometry(0.24, 0.02, 0.31), p.medicalBlue, -0.35, 0.775, -0.05, 0.15, false);
+
+  // Doctor swivel chair behind desk
+  const docChair = createSwivelChair(p, p.matteDarkMetal);
+  docChair.position.set(-0.05, 0, -0.58);
+  g.add(docChair);
+
+  // 2 Patient / relative visitor chairs in front
+  const pChair1 = createVisitorChair(p, p.medicalBlue);
+  pChair1.position.set(-0.34, 0, 0.74);
+  pChair1.rotation.y = Math.PI;
+  g.add(pChair1);
+
+  const pChair2 = createVisitorChair(p, p.medicalBlue);
+  pChair2.position.set(0.28, 0, 0.74);
+  pChair2.rotation.y = Math.PI;
+  g.add(pChair2);
+
+  return g;
+}
+
+/** 6-part Clinical Hand-Wash Sink Cabinet + Waste Bin */
+export function createWashSink(p: MaterialPalette): THREE.Group {
+  const g = new THREE.Group();
+  addShadowed(g, new THREE.BoxGeometry(0.76, 0.78, 0.5), p.whiteCabinet, 0, 0.39, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.78, 0.04, 0.52), p.porcelain, 0, 0.8, 0);
+  // Recessed basin visual
+  addShadowed(g, new THREE.BoxGeometry(0.46, 0.02, 0.32), p.brushedSteel, 0, 0.822, 0.02, 0, false);
+  // Gooseneck faucet
+  addShadowed(g, new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8), p.chrome, 0, 0.94, -0.16);
+  addShadowed(g, new THREE.CylinderGeometry(0.015, 0.015, 0.14, 8), p.chrome, 0, 1.05, -0.1);
+  g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+  // Wall mirror above sink
+  addShadowed(g, new THREE.BoxGeometry(0.56, 0.62, 0.03), p.chrome, 0, 1.46, -0.22);
+  // Infectious waste pedal bin next to sink
+  addShadowed(g, new THREE.CylinderGeometry(0.14, 0.12, 0.42, 12), p.fireRed, 0.56, 0.21, 0.02);
+  return g;
+}
+
+/** 7-part Red Fire Extinguisher + Thai Wall Sign (for ห้องตรวจ 9) */
+export function createFireExtinguisher(p: MaterialPalette, maxAniso: number): THREE.Group {
+  const g = new THREE.Group();
+  // Cylinder tank
+  addShadowed(g, new THREE.CylinderGeometry(0.11, 0.11, 0.56, 16), p.fireRed, 0, 0.42, 0);
+  // Rounded shoulder dome
+  addShadowed(g, new THREE.SphereGeometry(0.11, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), p.fireRed, 0, 0.7, 0);
+  // Brass/steel valve neck & handles
+  addShadowed(g, new THREE.CylinderGeometry(0.032, 0.038, 0.12, 10), p.chrome, 0, 0.84, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.18, 0.03, 0.03), p.matteDarkMetal, 0.06, 0.9, 0);
+  // Discharge hose & cone nozzle
+  addShadowed(g, new THREE.CylinderGeometry(0.016, 0.016, 0.42, 8), p.matteDarkMetal, -0.13, 0.62, 0.03);
+  addShadowed(g, new THREE.ConeGeometry(0.05, 0.12, 10), p.matteDarkMetal, -0.13, 0.36, 0.03);
+  // White instruction label band
+  addShadowed(g, new THREE.CylinderGeometry(0.113, 0.113, 0.16, 16), p.porcelain, 0, 0.48, 0, 0, false);
+
+  // Wall safety placard above extinguisher
+  const signTex = createSignTexture('ถังดับเพลิง', 'FIRE', '#dc2626', '#ffffff', maxAniso);
+  p.disposables.push(signTex);
+  const signMat = new THREE.MeshStandardMaterial({
+    map: signTex,
+    emissiveMap: signTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.25,
+    roughness: 0.35,
+  });
+  p.disposables.push(signMat);
+  const signMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.3, 0.03), signMat);
+  signMesh.position.set(0, 1.32, -0.08);
+  g.add(signMesh);
+
+  return g;
+}
+
+/** Rolling Medical Instrument Cart / Trolley */
+export function createMedicalCart(p: MaterialPalette, withMonitor = false): THREE.Group {
+  const g = new THREE.Group();
+  const legGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.86, 8);
+  [
+    [-0.26, -0.18],
+    [0.26, -0.18],
+    [-0.26, 0.18],
+    [0.26, 0.18],
+  ].forEach(([x, z]) => addShadowed(g, legGeo, p.chrome, x, 0.45, z));
+  // 2 stainless trays
+  addShadowed(g, new THREE.BoxGeometry(0.58, 0.035, 0.42), p.brushedSteel, 0, 0.28, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.58, 0.035, 0.42), p.brushedSteel, 0, 0.84, 0);
+  // Sterile supply canisters
+  addShadowed(g, new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12), p.chrome, -0.16, 0.92, -0.06);
+  addShadowed(g, new THREE.CylinderGeometry(0.045, 0.045, 0.1, 12), p.chrome, -0.03, 0.91, -0.06);
+  if (withMonitor) {
+    addShadowed(g, new THREE.BoxGeometry(0.32, 0.24, 0.12), p.matteDarkMetal, 0.06, 1.02, 0.02);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.19), p.screenEcg);
+    scr.position.set(0.06, 1.02, 0.082);
+    g.add(scr);
+  }
+  return g;
+}
+
+/** Wheeled IV Infusion Stand */
+export function createIVStand(p: MaterialPalette): THREE.Group {
+  const g = new THREE.Group();
+  addShadowed(g, new THREE.CylinderGeometry(0.22, 0.24, 0.04, 10), p.matteDarkMetal, 0, 0.04, 0);
+  addShadowed(g, new THREE.CylinderGeometry(0.016, 0.02, 1.85, 8), p.chrome, 0, 0.95, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.32, 0.02, 0.02), p.chrome, 0, 1.86, 0);
+  // Saline bag
+  addShadowed(g, new THREE.BoxGeometry(0.11, 0.2, 0.05), p.glassPanel, 0.12, 1.72, 0);
+  return g;
+}
+
+/** Potted Indoor Clinic Plant */
+export function createPottedPlant(p: MaterialPalette): THREE.Group {
+  const g = new THREE.Group();
+  addShadowed(g, new THREE.CylinderGeometry(0.22, 0.17, 0.44, 14), p.potCeramic, 0, 0.22, 0);
+  addShadowed(g, new THREE.CylinderGeometry(0.035, 0.045, 0.55, 8), p.darkWood, 0, 0.65, 0);
+  // Multi-cluster foliage crown
+  const clusters: [number, number, number, number][] = [
+    [0, 1.05, 0, 0.34],
+    [-0.18, 0.92, 0.12, 0.24],
+    [0.18, 0.94, -0.1, 0.25],
+    [0.05, 1.24, 0.06, 0.22],
+  ];
+  clusters.forEach(([x, y, z, r]) => addShadowed(g, new THREE.DodecahedronGeometry(r, 1), p.plantLeaf, x, y, z));
+  return g;
+}
+
+/** Complete Room Interior Populator */
+export function populateRoomInterior(
+  roomId: string,
+  cx: number,
+  cz: number,
+  p: MaterialPalette,
+  maxAniso: number,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(cx, 0, cz);
+
+  // 1. Standard Examination Rooms (1-9)
+  if (roomId.startsWith('exam')) {
+    const num = Number(roomId.replace('exam', ''));
+    const isTopRow = num >= 7; // exam 7, 8, 9 have north & south doors
+    const flip = num % 2 === 0 ? -1 : 1;
+
+    // Doctor desk + chairs
+    const desk = createDoctorDesk(p, num === 4 ? p.screenEcg : p.screenEhr);
+    desk.position.set(isTopRow ? -0.85 : -0.85 * flip, 0, isTopRow ? -0.1 : 0.65);
+    desk.rotation.y = isTopRow ? Math.PI / 2 : flip > 0 ? 0.2 : -0.2;
+    if (num === 7) {
+      desk.scale.set(0.84, 1, 0.84);
+      desk.position.set(-0.68, 0, -0.1);
+    }
+    g.add(desk);
+
+    // Exam bed
+    const bed = createExamBed(p, true);
+    bed.position.set(isTopRow ? 1.0 : 1.0 * flip, 0, isTopRow ? 0.1 : -0.45);
+    bed.rotation.y = isTopRow ? Math.PI / 2 : Math.PI / 2;
+    if (num === 7) {
+      bed.scale.set(0.86, 1, 0.86);
+      bed.position.set(0.82, 0, 0.1);
+    }
+    g.add(bed);
+
+    // Wash sink against back/side wall
+    const sink = createWashSink(p);
+    if (isTopRow) {
+      sink.position.set(-1.3, 0, 1.55);
+      sink.rotation.y = Math.PI;
+    } else {
+      sink.position.set(-1.2 * flip, 0, 1.72);
+      sink.rotation.y = Math.PI;
+    }
+    g.add(sink);
+
+    // Subtle specialized equipment in select rooms
+    if (num === 4 || num === 6) {
+      const cart = createMedicalCart(p, true);
+      cart.position.set(0.05, 0, 1.4);
+      g.add(cart);
+    } else if (num === 2) {
+      // Digital weighing scale + height rod
+      addShadowed(g, new THREE.BoxGeometry(0.4, 0.08, 0.44), p.whiteCabinet, 0.1, 0.04, 1.5);
+      addShadowed(g, new THREE.CylinderGeometry(0.02, 0.02, 1.85, 8), p.chrome, 0.1, 0.95, 1.68);
+      addShadowed(g, new THREE.BoxGeometry(0.24, 0.04, 0.22), p.matteDarkMetal, 0.1, 1.76, 1.58);
+    } else if (num === 9) {
+      // CRITICAL MATCH TO FLOOR PLAN: Red Fire Extinguisher prominently in Exam Room 9!
+      const ext = createFireExtinguisher(p, maxAniso);
+      ext.position.set(1.65, 0, -1.45);
+      ext.rotation.y = -Math.PI / 2;
+      g.add(ext);
+    }
+    return g;
+  }
+
+  // 2. ห้องส่องกล้อง (Endoscopy Suite)
+  if (roomId === 'endoscopy') {
+    // Articulated endoscopy stretcher in center
+    const bed = createExamBed(p, false);
+    bed.position.set(-0.3, 0, 0.05);
+    g.add(bed);
+    // Endoscopy video tower (3-tier rack + live endoscopy screen + coiled scope)
+    const tower = new THREE.Group();
+    tower.position.set(-1.65, 0, -0.75);
+    tower.rotation.y = 0.55;
+    addShadowed(tower, new THREE.BoxGeometry(0.68, 1.38, 0.56), p.whiteCabinet, 0, 0.69, 0);
+    addShadowed(tower, new THREE.BoxGeometry(0.58, 0.16, 0.46), p.matteDarkMetal, 0, 0.52, 0.06);
+    addShadowed(tower, new THREE.BoxGeometry(0.58, 0.16, 0.46), p.matteDarkMetal, 0, 0.86, 0.06);
+    // High-res monitor on top
+    addShadowed(tower, new THREE.BoxGeometry(0.66, 0.46, 0.05), p.matteDarkMetal, 0, 1.66, 0.02);
+    const endoScr = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4), p.screenEndo);
+    endoScr.position.set(0, 1.66, 0.048);
+    tower.add(endoScr);
+    // Scope hanger pole + coiled black scope
+    addShadowed(tower, new THREE.CylinderGeometry(0.015, 0.015, 1.9, 8), p.chrome, 0.42, 0.95, 0);
+    addShadowed(tower, new THREE.TorusGeometry(0.14, 0.018, 8, 18), p.matteDarkMetal, 0.42, 1.48, 0.04);
+    g.add(tower);
+
+    // Overhead articulated surgical LED lamp
+    addShadowed(g, new THREE.CylinderGeometry(0.04, 0.04, 0.65, 10), p.chrome, -0.2, 2.35, -0.2);
+    addShadowed(g, new THREE.CylinderGeometry(0.36, 0.28, 0.1, 18), p.whiteCabinet, -0.2, 2.02, 0.05);
+    addShadowed(g, new THREE.CylinderGeometry(0.24, 0.24, 0.02, 16), p.porcelain, -0.2, 1.96, 0.05, 0, false);
+
+    // Instrument cart + doctor stool + sink
+    const cart = createMedicalCart(p, true);
+    cart.position.set(1.55, 0, -0.6);
+    g.add(cart);
+    const sink = createWashSink(p);
+    sink.position.set(2.55, 0, -1.55);
+    g.add(sink);
+    const stool = createSwivelChair(p, p.medicalTeal);
+    stool.position.set(-0.3, 0, -0.95);
+    g.add(stool);
+    return g;
+  }
+
+  // 3. ห้อง X-Ray (Radiology Room)
+  if (roomId === 'xray') {
+    // Motorized radiography table
+    addShadowed(g, new THREE.BoxGeometry(1.15, 0.68, 0.62), p.whiteCabinet, -0.2, 0.34, 0.1);
+    addShadowed(g, new THREE.BoxGeometry(2.15, 0.08, 0.82), p.matteDarkMetal, -0.2, 0.72, 0.1);
+    addShadowed(g, new THREE.BoxGeometry(1.9, 0.04, 0.7), p.brushedSteel, -0.2, 0.77, 0.1);
+
+    // Overhead X-Ray tube crane + collimator
+    addShadowed(g, new THREE.BoxGeometry(2.6, 0.08, 0.12), p.brushedSteel, -0.2, 2.38, 0.1);
+    addShadowed(g, new THREE.CylinderGeometry(0.05, 0.05, 0.85, 10), p.chrome, -0.2, 1.94, 0.1);
+    addShadowed(g, new THREE.CylinderGeometry(0.16, 0.16, 0.48, 14), p.whiteCabinet, -0.2, 1.52, 0.1);
+    g.children[g.children.length - 1].rotation.z = Math.PI / 2;
+    addShadowed(g, new THREE.BoxGeometry(0.24, 0.2, 0.24), p.matteDarkMetal, -0.2, 1.32, 0.1);
+    // Yellow radiation caution collar
+    addShadowed(g, new THREE.BoxGeometry(0.26, 0.04, 0.26), p.safetyYellow, -0.2, 1.4, 0.1);
+
+    // Upright Chest Bucky Stand on right wall
+    addShadowed(g, new THREE.BoxGeometry(0.14, 1.95, 0.22), p.brushedSteel, 2.95, 0.98, 0.0);
+    addShadowed(g, new THREE.BoxGeometry(0.12, 0.64, 0.58), p.whiteCabinet, 2.82, 1.28, 0.0);
+    addShadowed(g, new THREE.BoxGeometry(0.02, 0.52, 0.48), p.matteDarkMetal, 2.75, 1.28, 0.0);
+
+    // Lead-glass protective control booth (left corner)
+    addShadowed(g, new THREE.BoxGeometry(0.1, 1.05, 1.95), p.matteDarkMetal, -1.75, 0.525, -0.85);
+    addShadowed(g, new THREE.BoxGeometry(0.06, 0.92, 1.75), p.leadGlass, -1.75, 1.5, -0.85, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.12, 0.1, 1.95), p.matteDarkMetal, -1.75, 2.0, -0.85);
+    // Operator control console inside booth
+    addShadowed(g, new THREE.BoxGeometry(0.68, 0.78, 1.35), p.whiteCabinet, -2.55, 0.39, -0.95);
+    addShadowed(g, new THREE.BoxGeometry(0.05, 0.38, 0.52), p.matteDarkMetal, -2.35, 1.02, -0.95);
+    const xScr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.34), p.screenXray);
+    xScr.position.set(-2.32, 1.02, -0.95);
+    xScr.rotation.y = Math.PI / 2;
+    g.add(xScr);
+    // Radiation warning sign on wall
+    const radTex = createSignTexture('X-RAY', 'RADIATION', '#facc15', '#0f172a', maxAniso);
+    p.disposables.push(radTex);
+    const radMat = new THREE.MeshStandardMaterial({ map: radTex, roughness: 0.4 });
+    p.disposables.push(radMat);
+    const radSign = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.34, 0.03), radMat);
+    radSign.position.set(1.6, 1.55, -1.88);
+    g.add(radSign);
+    return g;
+  }
+
+  // 4. ห้องซักล้าง (Instrument Washing Sub-room)
+  if (roomId === 'washing') {
+    // Double deep stainless scrub sink counter
+    addShadowed(g, new THREE.BoxGeometry(2.2, 0.82, 0.62), p.brushedSteel, -0.35, 0.41, -0.35);
+    addShadowed(g, new THREE.BoxGeometry(0.75, 0.04, 0.46), p.matteDarkMetal, -0.85, 0.82, -0.35, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.75, 0.04, 0.46), p.matteDarkMetal, 0.05, 0.82, -0.35, 0, false);
+    // Dual gooseneck faucets
+    addShadowed(g, new THREE.CylinderGeometry(0.016, 0.016, 0.28, 8), p.chrome, -0.85, 0.96, -0.56);
+    addShadowed(g, new THREE.CylinderGeometry(0.016, 0.016, 0.28, 8), p.chrome, 0.05, 0.96, -0.56);
+    // Ultrasonic washer + drying rack
+    addShadowed(g, new THREE.BoxGeometry(0.5, 0.28, 0.38), p.whiteCabinet, 1.1, 0.96, -0.35);
+    addShadowed(g, new THREE.BoxGeometry(0.72, 0.82, 0.56), p.whiteCabinet, 1.1, 0.41, -0.35);
+    return g;
+  }
+
+  // 5. ห้องหัตถการ (Procedure & Treatment Room — L-shaped around ห้องซักล้าง)
+  if (roomId === 'procedure') {
+    // Note center of outer box is (12.8, -6.6); open floor is south half (z > -0.5) and east half (x > 0)
+    const bed = createExamBed(p, true);
+    bed.position.set(1.5, 0, -0.1);
+    bed.rotation.y = Math.PI / 2;
+    g.add(bed);
+
+    const cart = createMedicalCart(p, true);
+    cart.position.set(-0.3, 0, 0.6);
+    g.add(cart);
+
+    const iv = createIVStand(p);
+    iv.position.set(0.65, 0, -0.65);
+    g.add(iv);
+
+    // Tall medical supply cabinet against west wall (below washing room)
+    addShadowed(g, new THREE.BoxGeometry(0.55, 1.75, 1.4), p.whiteCabinet, -3.15, 0.88, 0.7);
+    addShadowed(g, new THREE.BoxGeometry(0.04, 1.1, 1.2), p.glassPanel, -2.86, 1.15, 0.7, 0, false);
+
+    // Nurse workstation desk in lower-left
+    addShadowed(g, new THREE.BoxGeometry(1.2, 0.74, 0.6), p.warmOak, -1.65, 0.37, 0.85);
+    const stool = createSwivelChair(p, p.medicalTeal);
+    stool.position.set(-1.65, 0, 0.25);
+    g.add(stool);
+    return g;
+  }
+
+  // 6. เคาเตอร์พยาบาล (Clear Glass Partition with 2 Service Channels: ช่อง 1 left, ช่อง 2 right)
+  if (roomId === 'nurse_station') {
+    const counter = new THREE.Group();
+    counter.position.set(0, 0, -3.35);
+
+    // Lower white cabinet & signature medical lime-green counter top
+    addShadowed(counter, new THREE.BoxGeometry(6.9, 0.92, 0.84), p.whiteCabinet, 0, 0.46, 0);
+    addShadowed(counter, new THREE.BoxGeometry(7.04, 0.08, 0.96), p.nurseGreen, 0, 0.95, 0);
+    addShadowed(counter, new THREE.BoxGeometry(6.96, 0.16, 0.04), p.nurseGreen, 0, 0.72, -0.43);
+
+    // Clear glass partition wall above counter (2 distinct service bays: left = ช่อง 1, right = ช่อง 2)
+    // Aluminum frame posts (left, center divider, right) and top transom bar
+    [-3.42, 0, 3.42].forEach((px) => {
+      addShadowed(counter, new THREE.BoxGeometry(0.06, 1.18, 0.06), p.brushedSteel, px, 1.58, -0.36);
+    });
+    addShadowed(counter, new THREE.BoxGeometry(6.92, 0.07, 0.07), p.brushedSteel, 0, 2.15, -0.36);
+
+    // Clear glass panes for ช่อง 1 (left) and ช่อง 2 (right), with pass-through slot at bottom center of each bay
+    [-1.71, 1.71].forEach((bayX, idx) => {
+      // Upper clear glass pane above pass-through opening
+      addShadowed(counter, new THREE.BoxGeometry(3.34, 0.84, 0.03), p.glassPanel, bayX, 1.7, -0.36, 0, false);
+      // Side clear glass strips framing the central pass-through slot (0.7m wide x 0.28m tall slot)
+      addShadowed(counter, new THREE.BoxGeometry(1.3, 0.3, 0.03), p.glassPanel, bayX - 1.02, 1.13, -0.36, 0, false);
+      addShadowed(counter, new THREE.BoxGeometry(1.3, 0.3, 0.03), p.glassPanel, bayX + 1.02, 1.13, -0.36, 0, false);
+      // Stainless slot sill trim
+      addShadowed(counter, new THREE.BoxGeometry(0.76, 0.02, 0.12), p.chrome, bayX, 1.0, -0.36, 0, false);
+
+      // Overhead double-sided channel number sign: ช่อง 2 (west/-X) and ช่อง 1 (east/+X)
+      const labelNum = idx === 0 ? 'ช่อง 2' : 'ช่อง 1';
+      const subLabel = idx === 0 ? 'WINDOW 2' : 'WINDOW 1';
+      const chTex = createSignTexture(labelNum, subLabel, '#15803d', '#ffffff', maxAniso);
+      p.disposables.push(chTex);
+      const chMat = new THREE.MeshStandardMaterial({
+        map: chTex,
+        emissiveMap: chTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.25,
+        roughness: 0.3,
+      });
+      p.disposables.push(chMat);
+      const signBox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.06), chMat);
+      signBox.position.set(bayX, 2.34, -0.36);
+      counter.add(signBox);
+
+      // Nurse computer workstation & ergonomic swivel chair behind each window
+      addShadowed(counter, new THREE.BoxGeometry(0.48, 0.32, 0.03), p.matteDarkMetal, bayX + 0.55, 1.2, 0.08);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.28), p.screenEhr);
+      scr.position.set(bayX + 0.55, 1.2, 0.098);
+      counter.add(scr);
+      addShadowed(counter, new THREE.BoxGeometry(0.36, 0.018, 0.13), p.matteDarkMetal, bayX + 0.5, 1.0, 0.28, 0, false);
+
+      const chair = createSwivelChair(p, p.nurseGreen);
+      chair.position.set(bayX, 0, 0.96);
+      chair.rotation.y = Math.PI;
+      counter.add(chair);
+    });
+
+    g.add(counter);
+    return g;
+  }
+
+  // 7. เคาเตอร์ 10 (Vertical Right Glass Counter inside Nurse Station)
+  if (roomId === 'side_counter') {
+    // Counter base & medical green top
+    addShadowed(g, new THREE.BoxGeometry(0.84, 0.92, 3.65), p.whiteCabinet, 0, 0.46, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.94, 0.08, 3.76), p.nurseGreen, 0, 0.95, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.04, 0.16, 3.68), p.nurseGreen, 0.43, 0.72, 0);
+
+    // Clear glass partition along the east service face (facing corridor)
+    [-1.78, 0, 1.78].forEach((pz) => {
+      addShadowed(g, new THREE.BoxGeometry(0.06, 1.18, 0.06), p.brushedSteel, 0.36, 1.58, pz);
+    });
+    addShadowed(g, new THREE.BoxGeometry(0.07, 0.07, 3.64), p.brushedSteel, 0.36, 2.15, 0);
+    // Upper clear glass panes
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.84, 3.52), p.glassPanel, 0.36, 1.7, 0, 0, false);
+    // Lower side glass strips leaving pass-through window in center
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 1.32), p.glassPanel, 0.36, 1.13, -1.1, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 1.32), p.glassPanel, 0.36, 1.13, 1.1, 0, false);
+
+    // Overhead Counter 10 sign
+    const c10Tex = createSignTexture('เคาเตอร์ 10', 'COUNTER 10', '#15803d', '#ffffff', maxAniso);
+    p.disposables.push(c10Tex);
+    const c10Mat = new THREE.MeshStandardMaterial({
+      map: c10Tex,
+      emissiveMap: c10Tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.25,
+      roughness: 0.3,
+    });
+    p.disposables.push(c10Mat);
+    const c10Sign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.05), c10Mat);
+    c10Sign.position.set(0.36, 2.34, 0);
+    g.add(c10Sign);
+
+    // Computer workstation & staff swivel chair behind Counter 10
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 0.46), p.matteDarkMetal, -0.05, 1.18, 0.35);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), p.screenEhr);
+    scr.position.set(-0.07, 1.18, 0.35);
+    scr.rotation.y = -Math.PI / 2;
+    g.add(scr);
+    const stool = createSwivelChair(p, p.nurseGreen);
+    stool.position.set(-0.78, 0, 0.35);
+    stool.rotation.y = Math.PI / 2;
+    g.add(stool);
+    return g;
+  }
+
+  // 7b. โต๊ะเคาเตอร์ 13 (Walkway Desk immediately to the left of เคาเตอร์ 10)
+  if (roomId === 'counter13') {
+    // Desk body with warm oak worktop & white modesty front
+    addShadowed(g, new THREE.BoxGeometry(1.45, 0.05, 0.72), p.warmOak, 0, 0.74, 0.15);
+    addShadowed(g, new THREE.BoxGeometry(1.4, 0.68, 0.05), p.whiteCabinet, 0, 0.36, -0.18);
+    addShadowed(g, new THREE.BoxGeometry(0.38, 0.68, 0.62), p.whiteCabinet, 0.5, 0.36, 0.15);
+    addShadowed(g, new THREE.BoxGeometry(0.05, 0.72, 0.62), p.brushedSteel, -0.68, 0.36, 0.15);
+
+    // Desktop monitor & document tray
+    addShadowed(g, new THREE.BoxGeometry(0.44, 0.28, 0.03), p.matteDarkMetal, 0.22, 0.98, 0.05);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.24), p.screenEhr);
+    scr.position.set(0.22, 0.98, 0.068);
+    g.add(scr);
+    addShadowed(g, new THREE.BoxGeometry(0.26, 0.04, 0.32), p.medicalBlue, -0.35, 0.78, 0.12, 0, false);
+
+    // Counter 13 tabletop placard sign
+    const c13Tex = createSignTexture('เคาเตอร์ 13', 'DESK 13', '#15803d', '#ffffff', maxAniso);
+    p.disposables.push(c13Tex);
+    const c13Mat = new THREE.MeshStandardMaterial({ map: c13Tex, roughness: 0.35 });
+    p.disposables.push(c13Mat);
+    const signStand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 0.04), c13Mat);
+    signStand.position.set(-0.35, 0.92, -0.14);
+    g.add(signStand);
+
+    // Staff chair behind desk & patient visitor chair on walkway side
+    const staffChair = createSwivelChair(p, p.nurseGreen);
+    staffChair.position.set(0, 0, 0.72);
+    staffChair.rotation.y = Math.PI;
+    g.add(staffChair);
+
+    const visitorChair = createVisitorChair(p, p.medicalBlue);
+    visitorChair.position.set(-0.15, 0, -0.68);
+    g.add(visitorChair);
+    return g;
+  }
+
+  // 8. ห้องหัวหน้า (Head Nurse Office)
+  if (roomId === 'head_room') {
+    const desk = createDoctorDesk(p, p.screenEhr);
+    desk.position.set(-0.2, 0, -0.25);
+    desk.rotation.y = Math.PI;
+    g.add(desk);
+    // Tall bookshelf / filing cabinet against south wall
+    addShadowed(g, new THREE.BoxGeometry(1.7, 1.85, 0.48), p.darkWood, -0.6, 0.925, 1.58);
+    addShadowed(g, new THREE.BoxGeometry(1.5, 1.0, 0.04), p.glassPanel, -0.6, 1.25, 1.33, 0, false);
+    const plant = createPottedPlant(p);
+    plant.position.set(1.25, 0, 1.35);
+    g.add(plant);
+    return g;
+  }
+
+  // 9. ห้องนัดผ่าตัด (Surgery Scheduling Room)
+  if (roomId === 'surgery_booking') {
+    const desk = createDoctorDesk(p, p.screenXray);
+    desk.position.set(-0.25, 0, 0.05);
+    g.add(desk);
+    // Wall surgical schedule whiteboard
+    addShadowed(g, new THREE.BoxGeometry(1.85, 0.95, 0.05), p.porcelain, 0.2, 1.48, -1.82);
+    addShadowed(g, new THREE.BoxGeometry(1.9, 1.0, 0.03), p.brushedSteel, 0.2, 1.48, -1.84);
+    // Consent & file storage cabinet
+    addShadowed(g, new THREE.BoxGeometry(0.52, 1.65, 1.25), p.whiteCabinet, 1.8, 0.825, 0.2);
+    return g;
+  }
+
+  // 10. ห้องน้ำผู้ป่วย (Patient Restroom — accessible)
+  if (roomId === 'patient_restroom') {
+    // Porcelain toilet + tank
+    addShadowed(g, new THREE.BoxGeometry(0.46, 0.78, 0.24), p.porcelain, 0.65, 0.39, 1.5);
+    addShadowed(g, new THREE.CylinderGeometry(0.22, 0.16, 0.42, 14), p.porcelain, 0.65, 0.21, 1.18);
+    // Stainless accessible safety grab bars
+    addShadowed(g, new THREE.CylinderGeometry(0.022, 0.022, 0.72, 8), p.chrome, 1.2, 0.68, 1.18);
+    g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+    addShadowed(g, new THREE.CylinderGeometry(0.022, 0.022, 0.72, 8), p.chrome, 0.15, 0.68, 1.18);
+    g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+    // Sink vanity
+    const sink = createWashSink(p);
+    sink.position.set(-0.95, 0, 0.2);
+    sink.rotation.y = Math.PI / 2;
+    g.add(sink);
+    return g;
+  }
+
+  // 11. ห้องน้ำเจ้าหน้าที่ (Staff Restroom — 2 stalls + twin sink)
+  if (roomId === 'staff_restroom') {
+    // 2 toilet stalls on south half
+    [-0.78, 0.78].forEach((tx) => {
+      addShadowed(g, new THREE.BoxGeometry(0.44, 0.76, 0.22), p.porcelain, tx, 0.38, 1.9);
+      addShadowed(g, new THREE.CylinderGeometry(0.2, 0.15, 0.4, 14), p.porcelain, tx, 0.2, 1.58);
+    });
+    // Cubicle divider walls
+    addShadowed(g, new THREE.BoxGeometry(0.06, 1.75, 1.45), p.whiteCabinet, 0, 0.9, 1.45);
+    addShadowed(g, new THREE.BoxGeometry(3.0, 1.75, 0.06), p.whiteCabinet, 0, 0.9, 0.72);
+    // Twin washbasins on east wall
+    const sink1 = createWashSink(p);
+    sink1.position.set(1.18, 0, -0.95);
+    sink1.rotation.y = -Math.PI / 2;
+    g.add(sink1);
+    return g;
+  }
+
+  // 12. ห้องอาหาร (Staff Dining & Pantry)
+  if (roomId === 'dining') {
+    // Dining table + 4 chairs on left/center
+    addShadowed(g, new THREE.BoxGeometry(1.55, 0.05, 0.85), p.warmOak, -0.55, 0.74, 0.1);
+    [
+      [-1.22, -0.25],
+      [0.12, -0.25],
+      [-1.22, 0.45],
+      [0.12, 0.45],
+    ].forEach(([lx, lz]) => addShadowed(g, new THREE.CylinderGeometry(0.025, 0.025, 0.72, 8), p.matteDarkMetal, lx, 0.36, lz));
+    [
+      [-0.95, -0.58, 0],
+      [-0.15, -0.58, 0],
+      [-0.95, 0.78, Math.PI],
+      [-0.15, 0.78, Math.PI],
+    ].forEach(([x, z, r]) => {
+      const c = createVisitorChair(p, p.darkWood);
+      c.position.set(x, 0, z);
+      c.rotation.y = r;
+      g.add(c);
+    });
+    // Pantry counter + microwave + stainless refrigerator on right
+    addShadowed(g, new THREE.BoxGeometry(1.1, 0.84, 0.56), p.whiteCabinet, 1.15, 0.42, 0.78);
+    addShadowed(g, new THREE.BoxGeometry(0.46, 0.28, 0.34), p.matteDarkMetal, 1.05, 0.98, 0.78);
+    addShadowed(g, new THREE.BoxGeometry(0.68, 1.76, 0.68), p.brushedSteel, 2.05, 0.88, 0.62);
+    return g;
+  }
+
+  // 13. ห้องคลัง (Medical Supply Storage)
+  if (roomId === 'storage') {
+    // 3 heavy-duty industrial shelving racks along east, west, and south walls
+    const buildRack = (x: number, z: number, rotY: number) => {
+      const rack = new THREE.Group();
+      rack.position.set(x, 0, z);
+      rack.rotation.y = rotY;
+      // 4 upright steel posts
+      [
+        [-1.0, -0.26],
+        [1.0, -0.26],
+        [-1.0, 0.26],
+        [1.0, 0.26],
+      ].forEach(([px, pz]) => addShadowed(rack, new THREE.BoxGeometry(0.05, 1.9, 0.05), p.matteDarkMetal, px, 0.95, pz));
+      // 4 shelves + stocked boxes
+      [0.24, 0.76, 1.28, 1.8].forEach((sy, level) => {
+        addShadowed(rack, new THREE.BoxGeometry(2.06, 0.04, 0.56), p.brushedSteel, 0, sy, 0);
+        if (level < 3) {
+          const boxMats = [p.cardboard, p.supplyBinBlue, p.supplyBinWhite, p.cardboard];
+          for (let i = 0; i < 4; i++) {
+            const bx = -0.72 + i * 0.48;
+            addShadowed(
+              rack,
+              new THREE.BoxGeometry(0.4, 0.34 + ((i + level) % 2) * 0.06, 0.42),
+              boxMats[(i + level) % boxMats.length],
+              bx,
+              sy + 0.2,
+              0,
+            );
+          }
+        }
+      });
+      g.add(rack);
+    };
+    buildRack(1.62, -0.6, Math.PI / 2);
+    buildRack(1.62, 1.8, Math.PI / 2);
+    buildRack(-1.62, 0.6, Math.PI / 2);
+    buildRack(0.0, 2.95, 0);
+    // Stainless transport cart in center aisle
+    const cart = createMedicalCart(p, false);
+    cart.position.set(-0.2, 0, -1.2);
+    g.add(cart);
+    return g;
+  }
+
+  // 13b. จุดวัดความดัน (Blood Pressure Check Station — right beside ห้องส่องกล้อง & entrance door)
+  if (roomId === 'bp_station') {
+    // Dedicated vital-sign measurement table backing against ห้องส่องกล้อง (east side)
+    addShadowed(g, new THREE.BoxGeometry(0.74, 0.05, 2.3), p.warmOak, 0.88, 0.74, 0.15);
+    [
+      [0.58, -0.92],
+      [1.18, -0.92],
+      [0.58, 1.22],
+      [1.18, 1.22],
+    ].forEach(([lx, lz]) =>
+      addShadowed(g, new THREE.CylinderGeometry(0.024, 0.024, 0.72, 8), p.brushedSteel, lx, 0.36, lz),
+    );
+
+    // 2 Automatic arm-cuff digital Blood Pressure monitors facing west into waiting lobby + patient chairs
+    [-0.45, 0.72].forEach((bz) => {
+      addShadowed(g, new THREE.BoxGeometry(0.42, 0.24, 0.34), p.whiteCabinet, 0.84, 0.88, bz);
+      addShadowed(g, new THREE.CylinderGeometry(0.095, 0.095, 0.32, 16), p.medicalBlue, 0.81, 0.94, bz);
+      g.children[g.children.length - 1].rotation.z = Math.PI / 2;
+      addShadowed(g, new THREE.BoxGeometry(0.04, 0.14, 0.22), p.matteDarkMetal, 0.67, 1.05, bz);
+      const bpScr = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.1), p.screenEcg);
+      bpScr.position.set(0.648, 1.05, bz);
+      bpScr.rotation.y = -Math.PI / 2;
+      g.add(bpScr);
+
+      // Patient chair on west side facing east toward BP unit
+      const chair = createVisitorChair(p, p.medicalTeal);
+      chair.position.set(-0.08, 0, bz);
+      chair.rotation.y = Math.PI / 2;
+      g.add(chair);
+    });
+
+    // Digital weighing scale + height rod beside BP table near the entrance doorway
+    addShadowed(g, new THREE.BoxGeometry(0.44, 0.08, 0.44), p.whiteCabinet, 0.88, 0.04, -1.42);
+    addShadowed(g, new THREE.CylinderGeometry(0.022, 0.022, 1.95, 8), p.chrome, 1.08, 0.98, -1.42);
+    addShadowed(g, new THREE.BoxGeometry(0.26, 0.04, 0.22), p.matteDarkMetal, 0.96, 1.82, -1.42);
+
+    // Standing Thai signage board: จุดวัดความดัน
+    addShadowed(g, new THREE.CylinderGeometry(0.18, 0.2, 0.04, 12), p.matteDarkMetal, -0.82, 0.02, -1.35);
+    addShadowed(g, new THREE.CylinderGeometry(0.02, 0.02, 1.48, 8), p.chrome, -0.82, 0.76, -1.35);
+    const bpTex = createSignTexture('จุดวัดความดัน', 'BLOOD PRESSURE', '#0284c7', '#ffffff', maxAniso);
+    p.disposables.push(bpTex);
+    const bpMat = new THREE.MeshStandardMaterial({
+      map: bpTex,
+      emissiveMap: bpTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.2,
+      roughness: 0.35,
+    });
+    p.disposables.push(bpMat);
+    const bpSign = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.4, 0.04), bpMat);
+    bpSign.position.set(-0.82, 1.54, -1.35);
+    g.add(bpSign);
+    return g;
+  }
+
+  // 14. พื้นที่หน้าห้องตรวจโรค (Waiting Lobby)
+  if (roomId === 'waiting') {
+    // 2 rows of 4-seat hospital waiting benches across the waiting lobby
+    [-1.2, 0.55].forEach((rz) => {
+      [-1.9, 1.8].forEach((rx) => {
+        const bench = new THREE.Group();
+        bench.position.set(rx, 0, rz);
+        addShadowed(bench, new THREE.BoxGeometry(2.45, 0.06, 0.08), p.matteDarkMetal, 0, 0.38, 0);
+        addShadowed(bench, new THREE.BoxGeometry(0.08, 0.38, 0.46), p.chrome, -1.05, 0.19, 0);
+        addShadowed(bench, new THREE.BoxGeometry(0.08, 0.38, 0.46), p.chrome, 1.05, 0.19, 0);
+        for (let i = 0; i < 4; i++) {
+          const sx = -0.9 + i * 0.6;
+          addShadowed(bench, new THREE.BoxGeometry(0.5, 0.07, 0.44), p.medicalTeal, sx, 0.44, 0);
+          addShadowed(bench, new THREE.BoxGeometry(0.48, 0.4, 0.06), p.medicalTeal, sx, 0.66, -0.2);
+        }
+        g.add(bench);
+      });
+    });
+    // Queue ticket kiosk + Queue Display TV
+    addShadowed(g, new THREE.BoxGeometry(0.54, 1.42, 0.42), p.whiteCabinet, 4.3, 0.71, -0.5);
+    addShadowed(g, new THREE.BoxGeometry(0.42, 0.32, 0.04), p.matteDarkMetal, 4.3, 1.18, -0.28);
+    const tvScr = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.92), p.screenQueue);
+    tvScr.position.set(0.0, 1.9, -2.25);
+    g.add(tvScr);
+    addShadowed(g, new THREE.BoxGeometry(1.6, 1.0, 0.06), p.matteDarkMetal, 0.0, 1.9, -2.29);
+
+    // Potted plant near left waiting area
+    const p1 = createPottedPlant(p);
+    p1.position.set(-4.5, 0, -1.8);
+    g.add(p1);
+    return g;
+  }
+
+  // 15. ลิฟท์ (Elevator)
+  if (roomId === 'elevator') {
+    // Brushed stainless elevator doors + LED indicator
+    addShadowed(g, new THREE.BoxGeometry(0.72, 2.08, 0.08), p.brushedSteel, -0.38, 1.04, 0.76);
+    addShadowed(g, new THREE.BoxGeometry(0.72, 2.08, 0.08), p.brushedSteel, 0.38, 1.04, 0.76);
+    addShadowed(g, new THREE.BoxGeometry(1.75, 0.24, 0.14), p.matteDarkMetal, 0, 2.2, 0.8);
+    addShadowed(g, new THREE.BoxGeometry(0.42, 0.14, 0.04), p.exitGreenEmissive, 0, 2.2, 0.88, 0, false);
+    // Elevator lobby floor mat
+    addShadowed(g, new THREE.BoxGeometry(1.8, 0.02, 0.9), p.matteDarkMetal, 0, 0.02, 1.45, 0, false);
+    return g;
+  }
+
+  // 16. บันไดหนีไฟ (Fire Exit Staircase)
+  if (roomId === 'fire_exit') {
+    // Descending concrete steps with yellow anti-slip nosing
+    for (let i = 0; i < 6; i++) {
+      addShadowed(g, new THREE.BoxGeometry(2.1, 0.18, 0.28), p.brushedSteel, 0, 0.09 + i * 0.14, 0.65 - i * 0.22);
+      addShadowed(g, new THREE.BoxGeometry(2.1, 0.025, 0.05), p.safetyYellow, 0, 0.19 + i * 0.14, 0.53 - i * 0.22, 0, false);
+    }
+    // Red fire-rated push-bar door frame + glowing green EXIT sign above
+    addShadowed(g, new THREE.BoxGeometry(1.15, 2.02, 0.08), p.fireRed, 0, 1.01, -0.78);
+    addShadowed(g, new THREE.BoxGeometry(0.84, 0.08, 0.12), p.chrome, 0, 0.98, -0.84);
+    const exitTex = createSignTexture('ทางหนีไฟ', 'EXIT', '#15803d', '#ffffff', maxAniso);
+    p.disposables.push(exitTex);
+    const exitMat = new THREE.MeshStandardMaterial({
+      map: exitTex,
+      emissiveMap: exitTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.65,
+      roughness: 0.25,
+    });
+    p.disposables.push(exitMat);
+    const exitBox = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.1), exitMat);
+    exitBox.position.set(0, 2.24, -0.82);
+    g.add(exitBox);
+    return g;
+  }
+
+  return g;
+}
