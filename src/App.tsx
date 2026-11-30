@@ -123,7 +123,7 @@ export default function App() {
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#e6edf4] select-none">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#c8d2de] select-none">
       {/* Isolated WebGL Viewport Container */}
       <div
         ref={canvasMountRef}
@@ -133,7 +133,7 @@ export default function App() {
 
       {/* WebGL Context Lost Fallback */}
       {contextLost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#e6edf4] p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#c8d2de] p-6">
           <div className="max-w-md rounded-xl border border-slate-300 bg-white p-6 text-center shadow-lg">
             <h2 className="text-lg font-bold text-slate-900">
               การแสดงผล 3 มิติหยุดชั่วคราว
@@ -392,7 +392,7 @@ export default function App() {
                   ภาพแผนผังห้องตรวจโรคต้นฉบับ (อ้างอิงตำแหน่ง)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  ตำแหน่งห้อง ประตู ทางเดิน ถังดับเพลิง และลูกศรเส้นทางหนีไฟทั้งหมดถูกจำลองตรงตามแผนผังนี้
+                  ตำแหน่งห้อง ประตูทางเข้า เคาเตอร์พยาบาล เก้าอี้นั่งคอย และป้ายทางหนีไฟจำลองอ้างอิงจากแผนผังนี้
                 </p>
               </div>
               <button

@@ -11,6 +11,7 @@ import {
 } from './clinicData';
 import {
   createCorridorFloorTexture,
+  createCorridorFurnishings,
   createLabelSprite,
   createMaterialPalette,
   populateRoomInterior,
@@ -58,9 +59,9 @@ export function createClinicScene(
   const disposables: { dispose: () => void }[] = [];
 
   const scene = new THREE.Scene();
-  const bgColor = new THREE.Color(0xe6edf4);
+  const bgColor = new THREE.Color(0xc8d2de);
   scene.background = bgColor;
-  scene.fog = new THREE.FogExp2(0xe6edf4, 0.0068);
+  scene.fog = new THREE.FogExp2(0xc8d2de, 0.0064);
 
   const width = container.clientWidth || window.innerWidth;
   const height = container.clientHeight || window.innerHeight;
@@ -75,7 +76,7 @@ export function createClinicScene(
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 0.92;
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
@@ -84,19 +85,20 @@ export function createClinicScene(
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-  // Studio environment reflections (RoomEnvironment)
+  // Studio environment reflections (RoomEnvironment — softened to prevent bright wall glare)
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.55;
   pmremGenerator.dispose();
   disposables.push(envRT);
 
-  // Balanced 3-point warm/cool architectural lighting rig
-  const hemiLight = new THREE.HemisphereLight(0xf0f7ff, 0x94a3b8, 0.85);
+  // Balanced 3-point warm/cool architectural lighting rig (matte, glare-free)
+  const hemiLight = new THREE.HemisphereLight(0xe2ebf5, 0x6b7788, 0.68);
   hemiLight.position.set(0, 32, 0);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff6e8, 1.45);
+  const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.12);
   keyLight.position.set(18, 34, 22);
   keyLight.castShadow = !isSoftwareGl;
   keyLight.shadow.mapSize.set(2048, 2048);
@@ -110,7 +112,7 @@ export function createClinicScene(
   keyLight.shadow.normalBias = 0.025;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
+  const rimLight = new THREE.DirectionalLight(0xc8ddf4, 0.42);
   rimLight.position.set(-22, 18, -20);
   scene.add(rimLight);
 
@@ -125,36 +127,39 @@ export function createClinicScene(
   controls.screenSpacePanning = true;
   controls.update();
 
-  // Shared materials
+  // Shared materials (matte architectural stone-gray walls to eliminate bright white glare)
   const palette = createMaterialPalette(maxAniso, isSoftwareGl);
 
   const wallMaterial = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
-    roughness: 0.72,
-    metalness: 0.03,
+    color: 0xbec6d0,
+    roughness: 0.88,
+    metalness: 0.01,
+    envMapIntensity: 0.45,
   });
   const outerWallMaterial = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.68,
-    metalness: 0.05,
+    color: 0x9aa6b5,
+    roughness: 0.86,
+    metalness: 0.03,
+    envMapIntensity: 0.45,
   });
   const doorFrameMaterial = new THREE.MeshStandardMaterial({
-    color: 0x64748b,
-    roughness: 0.32,
-    metalness: 0.62,
+    color: 0x475569,
+    roughness: 0.42,
+    metalness: 0.55,
   });
   const doorLeafMaterial = new THREE.MeshStandardMaterial({
-    color: 0xf1f5f9,
-    roughness: 0.45,
-    metalness: 0.08,
+    color: 0xadb7c4,
+    roughness: 0.68,
+    metalness: 0.05,
+    envMapIntensity: 0.5,
   });
   disposables.push(wallMaterial, outerWallMaterial, doorFrameMaterial, doorLeafMaterial);
 
   // Architectural ground slab & contact shadow
   const groundPlaneGeo = new THREE.PlaneGeometry(180, 180);
   const groundPlaneMat = new THREE.MeshStandardMaterial({
-    color: 0xdce4ee,
-    roughness: 0.92,
+    color: 0xb5c0ce,
+    roughness: 0.94,
     metalness: 0.0,
   });
   const groundPlane = new THREE.Mesh(groundPlaneGeo, groundPlaneMat);
@@ -201,13 +206,13 @@ export function createClinicScene(
   scene.add(plinth);
   disposables.push(plinthGeo, plinthMat);
 
-  // Textured clinic corridor tile floor
+  // Textured clinic corridor tile floor (matte honed terrazzo-slate)
   const corridorTex = createCorridorFloorTexture(maxAniso);
   const floorGeo = new THREE.PlaneGeometry(FLOOR_BOUNDS.width, FLOOR_BOUNDS.depth);
   const floorMat = new THREE.MeshStandardMaterial({
     map: corridorTex,
-    roughness: 0.52,
-    metalness: 0.04,
+    roughness: 0.72,
+    metalness: 0.02,
   });
   const mainFloor = new THREE.Mesh(floorGeo, floorMat);
   mainFloor.rotation.x = -Math.PI / 2;
@@ -388,7 +393,7 @@ export function createClinicScene(
     const floorY = isNestedZone ? 0.036 : 0.02;
     const padMat = new THREE.MeshStandardMaterial({
       color: room.floorColor,
-      roughness: 0.62,
+      roughness: 0.72,
       metalness: 0.02,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -524,10 +529,18 @@ export function createClinicScene(
       room.id === 'bp_station'
     ) {
       sprite.scale.set(2.5, 0.64, 1);
+    } else if (room.id === 'surgery_booking') {
+      sprite.scale.set(4.1, 0.88, 1);
     }
     roomLabelsGroup.add(sprite);
     disposables.push(sprite.material, sprite.material.map!);
   });
+
+  // Corridor waiting benches (Counter 10, back-to-back Exam 3-6, Door 2 wall row), Entrance 1/2 & Fire Exit signs
+  const { furnitureGroup: corridorFurnitureGroup, signsGroup: corridorSignsGroup } =
+    createCorridorFurnishings(palette, maxAniso);
+  scene.add(corridorFurnitureGroup);
+  scene.add(corridorSignsGroup);
 
   // Subtle ambient pre-warm on GPU devices
   if (!isSoftwareGl) {
@@ -628,11 +641,13 @@ export function createClinicScene(
         wallScaleCurrent = THREE.MathUtils.damp(wallScaleCurrent, wallScaleTarget, 8.5, dt);
         wallsGroup.scale.y = wallScaleCurrent;
         roomLabelsGroup.position.y = (wallScaleCurrent - 1.0) * 1.45;
+        corridorSignsGroup.position.y = (wallScaleCurrent - 1.0) * 1.45;
         needsMoreFrames = true;
       } else if (wallScaleCurrent !== wallScaleTarget) {
         wallScaleCurrent = wallScaleTarget;
         wallsGroup.scale.y = wallScaleCurrent;
         roomLabelsGroup.position.y = (wallScaleCurrent - 1.0) * 1.45;
+        corridorSignsGroup.position.y = (wallScaleCurrent - 1.0) * 1.45;
       }
 
       if (controls.update()) {

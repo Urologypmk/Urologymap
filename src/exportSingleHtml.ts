@@ -27,7 +27,7 @@ export function buildStandaloneHtml(): string {
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       font-family: "Noto Sans Thai", "Plus Jakarta Sans", system-ui, sans-serif;
-      background: #e6edf4; color: #0f172a;
+      background: #c8d2de; color: #0f172a;
     }
     #viewport { position: fixed; inset: 0; width: 100%; height: 100%; }
     .top-badge {
@@ -151,8 +151,8 @@ export function buildStandaloneHtml(): string {
 
     const container = document.getElementById('viewport');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe6edf4);
-    scene.fog = new THREE.FogExp2(0xe6edf4, 0.0068);
+    scene.background = new THREE.Color(0xc8d2de);
+    scene.fog = new THREE.FogExp2(0xc8d2de, 0.0064);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.2, 220);
     camera.position.set(...CAMERA_PRESETS[0].position);
@@ -160,7 +160,7 @@ export function buildStandaloneHtml(): string {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 0.92;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
@@ -170,13 +170,14 @@ export function buildStandaloneHtml(): string {
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
     pmrem.dispose();
 
-    const hemi = new THREE.HemisphereLight(0xf0f7ff, 0x94a3b8, 0.85);
+    const hemi = new THREE.HemisphereLight(0xe2ebf5, 0x6b7788, 0.68);
     hemi.position.set(0, 32, 0);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff6e8, 1.45);
+    const key = new THREE.DirectionalLight(0xfff4e4, 1.12);
     key.position.set(18, 34, 22);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -185,7 +186,7 @@ export function buildStandaloneHtml(): string {
     key.shadow.bias = -0.0005; key.shadow.normalBias = 0.025;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xdbeafe, 0.55);
+    const rim = new THREE.DirectionalLight(0xc8ddf4, 0.42);
     rim.position.set(-22, 18, -20);
     scene.add(rim);
 
@@ -200,8 +201,8 @@ export function buildStandaloneHtml(): string {
 
     // Materials
     const M = {
-      white: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45, metalness: 0.05 }),
-      oak: new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.62 }),
+      white: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.04 }),
+      oak: new THREE.MeshStandardMaterial({ color: 0xc99664, roughness: 0.66 }),
       darkWood: new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.58 }),
       steel: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.86 }),
       chrome: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.94 }),
@@ -218,9 +219,9 @@ export function buildStandaloneHtml(): string {
       leadGlass: new THREE.MeshPhysicalMaterial({ color: 0xb45309, roughness: 0.12, transparent: true, opacity: 0.55 }),
       cardboard: new THREE.MeshStandardMaterial({ color: 0xc29b6e, roughness: 0.88 }),
       screen: new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.2 }),
-      wall: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 }),
-      outerWall: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.68 }),
-      frame: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.6 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0xbec6d0, roughness: 0.88, envMapIntensity: 0.45 }),
+      outerWall: new THREE.MeshStandardMaterial({ color: 0x9aa6b5, roughness: 0.86, envMapIntensity: 0.45 }),
+      frame: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.55 }),
     };
 
     const addBox = (parent, w, h, d, mat, x, y, z, rotY = 0) => {
@@ -230,8 +231,8 @@ export function buildStandaloneHtml(): string {
       parent.add(m); return m;
     };
 
-    // Base plinth & tiled floor
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.92 }));
+    // Base plinth & matte terrazzo-slate corridor floor
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0xb5c0ce, roughness: 0.94 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.42; ground.receiveShadow = true;
     scene.add(ground);
     addBox(scene, FLOOR_BOUNDS.width + 1.2, 0.4, FLOOR_BOUNDS.depth + 1.2, M.darkMetal, 0, -0.21, 0);
@@ -239,13 +240,21 @@ export function buildStandaloneHtml(): string {
     const tileCanvas = document.createElement('canvas');
     tileCanvas.width = 256; tileCanvas.height = 256;
     const tCtx = tileCanvas.getContext('2d');
-    tCtx.fillStyle = '#e7edf3'; tCtx.fillRect(0, 0, 256, 256);
-    tCtx.fillStyle = '#edf2f7'; tCtx.fillRect(0, 0, 128, 128); tCtx.fillRect(128, 128, 128, 128);
-    tCtx.strokeStyle = 'rgba(148,163,184,0.3)'; tCtx.lineWidth = 2; tCtx.strokeRect(0, 0, 128, 128); tCtx.strokeRect(128, 128, 128, 128);
+    tCtx.fillStyle = '#a8b2be'; tCtx.fillRect(0, 0, 256, 256);
+    tCtx.fillStyle = '#b6c0cb'; tCtx.fillRect(2, 2, 124, 124); tCtx.fillRect(130, 130, 124, 124);
+    tCtx.fillStyle = '#aeb8c4'; tCtx.fillRect(130, 2, 124, 124); tCtx.fillRect(2, 130, 124, 124);
+    const flecks = ['#94a3b8', '#cbd5e1', '#8492a6'];
+    for (let i = 0; i < 160; i++) {
+      tCtx.fillStyle = flecks[i % flecks.length];
+      tCtx.globalAlpha = 0.3;
+      tCtx.fillRect(((i * 53 + 11) % 250) + 2, ((i * 97 + 29) % 250) + 2, (i % 2) + 1, (i % 2) + 1);
+    }
+    tCtx.globalAlpha = 1;
+    tCtx.strokeStyle = 'rgba(71,85,105,0.34)'; tCtx.lineWidth = 2; tCtx.strokeRect(0, 0, 128, 128); tCtx.strokeRect(128, 128, 128, 128);
     const tileTex = new THREE.CanvasTexture(tileCanvas);
     tileTex.colorSpace = THREE.SRGBColorSpace; tileTex.anisotropy = maxAniso;
     tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(20, 12);
-    const mainFloor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_BOUNDS.width, FLOOR_BOUNDS.depth), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.52 }));
+    const mainFloor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_BOUNDS.width, FLOOR_BOUNDS.depth), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.72 }));
     mainFloor.rotation.x = -Math.PI / 2; mainFloor.receiveShadow = true;
     scene.add(mainFloor);
 
@@ -253,6 +262,8 @@ export function buildStandaloneHtml(): string {
     scene.add(wallsGroup);
     const labelsGroup = new THREE.Group();
     scene.add(labelsGroup);
+    const corridorSignsGroup = new THREE.Group();
+    scene.add(corridorSignsGroup);
 
     const WALL_H = 2.45, WALL_T = 0.14, DOOR_H = 2.08;
     const addWallSeg = (x1, z1, x2, z2, mat, h = WALL_H, by = 0, t = WALL_T) => {
@@ -293,28 +304,87 @@ export function buildStandaloneHtml(): string {
       addDoorWall(p.x1, p.z1, p.x2, p.z2, dp, p.doorWidth || 1.5, M.wall);
     });
 
-    function makeSignMat(top, sub, bg, fg) {
+    function makeSignMat(top, sub, bg, fg, emissivePower = 0.25) {
       const c = document.createElement('canvas'); c.width = 512; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 256);
       ctx.strokeStyle = fg; ctx.lineWidth = 10; ctx.strokeRect(12, 12, 488, 232);
       ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 64px "Noto Sans Thai", sans-serif'; ctx.fillText(top, 256, 98);
-      if (sub) { ctx.font = 'bold 42px "Plus Jakarta Sans", sans-serif'; ctx.fillText(sub, 256, 182); }
+      const sz = top.length > 12 ? 50 : 64;
+      ctx.font = 'bold ' + sz + 'px "Noto Sans Thai", sans-serif'; ctx.fillText(top, 256, 98);
+      if (sub) { ctx.font = 'bold 40px "Plus Jakarta Sans", sans-serif'; ctx.fillText(sub, 256, 184); }
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.3 });
+      return new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: emissivePower, roughness: 0.28 });
+    }
+
+    function makeBench(seats = 4) {
+      const b = new THREE.Group();
+      const pitch = 0.58, totalW = seats * pitch + 0.1, legX = totalW / 2 - 0.18;
+      addBox(b, totalW, 0.06, 0.08, M.darkMetal, 0, 0.38, 0);
+      addBox(b, 0.07, 0.38, 0.44, M.chrome, -legX, 0.19, 0);
+      addBox(b, 0.07, 0.38, 0.44, M.chrome, legX, 0.19, 0);
+      const startX = -((seats - 1) * pitch) / 2;
+      for (let i = 0; i < seats; i++) {
+        const sx = startX + i * pitch;
+        addBox(b, 0.49, 0.065, 0.42, M.teal, sx, 0.44, 0);
+        addBox(b, 0.47, 0.38, 0.055, M.teal, sx, 0.65, -0.2);
+      }
+      return b;
     }
 
     function makeLabel(text, color) {
       const c = document.createElement('canvas'); c.width = 512; c.height = 128;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.beginPath(); ctx.roundRect(14, 18, 484, 92, 18); ctx.fill();
+      ctx.fillStyle = 'rgba(15,23,42,0.9)'; ctx.beginPath(); ctx.roundRect(14, 18, 484, 92, 18); ctx.fill();
       ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(14, 18, 484, 10, [18,18,0,0]); ctx.fill();
       ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '600 38px "Noto Sans Thai", sans-serif'; ctx.fillText(text, 256, 70);
+      const fz = text.length > 22 ? 26 : text.length > 15 ? 32 : 40;
+      ctx.font = '600 ' + fz + 'px "Noto Sans Thai", sans-serif'; ctx.fillText(text, 256, 70);
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sp.scale.set(3.2, 0.8, 1); sp.renderOrder = 20;
+      sp.scale.set(text.length > 22 ? 4.0 : 3.2, 0.82, 1); sp.renderOrder = 20;
+      return sp;
+    }
+
+    function makeFireExitMat(dir) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10; ctx.strokeRect(12, 12, 488, 232);
+      ctx.save();
+      ctx.translate(dir === 'left' ? 100 : 412, 128);
+      if (dir === 'right') ctx.scale(-1, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-64, 0); ctx.lineTo(-4, -52); ctx.lineTo(-4, -22); ctx.lineTo(62, -22);
+      ctx.lineTo(62, 22); ctx.lineTo(-4, 22); ctx.lineTo(-4, 52); ctx.closePath();
+      ctx.fill(); ctx.restore();
+      const tx = dir === 'left' ? 330 : 182;
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 58px "Noto Sans Thai", sans-serif'; ctx.fillText('ทางหนีไฟ', tx, 95);
+      ctx.font = 'bold 38px "Plus Jakarta Sans", sans-serif'; ctx.fillText('FIRE EXIT', tx, 184);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.25 });
+    }
+
+    function makeFireExtSprite() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(128, 114, 92, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(102, 82, 54, 92, 16); ctx.fill();
+      ctx.fillRect(120, 62, 18, 22); ctx.fillRect(104, 52, 56, 12);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(118, 66); ctx.quadraticCurveTo(78, 66, 78, 108); ctx.lineTo(78, 126); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(78, 122); ctx.lineTo(64, 152); ctx.lineTo(92, 152); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(112, 114, 34, 14);
+      ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.roundRect(38, 194, 180, 44, 10); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 26px "Noto Sans Thai", sans-serif'; ctx.fillText('ถังดับเพลิง', 128, 217);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(1.55, 1.55, 1); sp.renderOrder = 24;
       return sp;
     }
 
@@ -329,8 +399,10 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.72, 0.78, 0.48, M.porcelain, -1.2, 0.39, 1.45);
         if (n === 9) {
           const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 16), M.red);
-          tank.position.set(1.65, 0.42, -1.45); tank.castShadow = true; g.add(tank);
-          addBox(g, 0.04, 0.32, 0.52, M.red, 1.85, 1.32, -1.45);
+          tank.position.set(1.58, 0.42, -1.32); tank.castShadow = true; g.add(tank);
+          addBox(g, 0.04, 0.32, 0.52, M.red, 1.82, 1.32, -1.32);
+          const extBadge = makeFireExtSprite();
+          extBadge.position.set(1.55, 2.72, -1.25); g.add(extBadge);
         }
       } else if (id === 'endoscopy') {
         addBox(g, 1.9, 0.72, 0.76, M.teal, -0.3, 0.36, 0.05);
@@ -397,8 +469,12 @@ export function buildStandaloneHtml(): string {
         addBox(g, 1.4, 0.74, 0.72, M.oak, -0.2, 0.37, -0.2);
         addBox(g, 1.65, 1.82, 0.48, M.darkWood, -0.6, 0.91, 1.58);
       } else if (id === 'surgery_booking') {
-        addBox(g, 1.4, 0.74, 0.72, M.oak, -0.25, 0.37, 0.05);
-        addBox(g, 1.85, 0.95, 0.05, M.porcelain, 0.2, 1.48, -1.82);
+        addBox(g, 1.15, 0.72, 0.62, M.oak, -1.12, 0.36, -0.15);
+        addBox(g, 1.55, 0.88, 0.05, M.porcelain, -0.95, 1.48, -1.82);
+        addBox(g, 0.68, 0.14, 1.58, M.teal, 1.22, 0.7, 0.25);
+        addBox(g, 0.62, 0.62, 1.5, M.white, 1.22, 0.31, 0.25);
+        addBox(g, 0.48, 0.82, 0.52, M.white, 0.28, 0.44, -0.45);
+        addBox(g, 0.52, 0.36, 0.05, M.screen, 0.28, 1.32, -0.45, Math.PI / 3);
       } else if (id === 'patient_restroom' || id === 'staff_restroom') {
         addBox(g, 0.46, 0.76, 0.56, M.porcelain, 0.6, 0.38, 1.35);
         addBox(g, 0.72, 0.78, 0.48, M.white, -0.9, 0.39, 0.1);
@@ -413,7 +489,9 @@ export function buildStandaloneHtml(): string {
           addBox(g, 0.48, 0.4, 1.8, M.blue, x, 1.15, z);
         });
       } else if (id === 'waiting') {
-        [-1.2, 0.55].forEach((z) => [-1.7, 1.9].forEach((x) => addBox(g, 2.4, 0.52, 0.48, M.teal, x, 0.4, z)));
+        [-1.2, 0.55].forEach((z) => [-1.9, 1.8].forEach((x) => {
+          const b = makeBench(4); b.position.set(x, 0, z); g.add(b);
+        }));
         addBox(g, 1.6, 0.96, 0.06, M.screen, 0.1, 1.9, -2.25);
       } else if (id === 'elevator') {
         addBox(g, 1.48, 2.08, 0.08, M.steel, 0, 1.04, 0.76);
@@ -448,7 +526,7 @@ export function buildStandaloneHtml(): string {
       const isNested = (r.id === 'washing' || r.id === 'head_room' || r.id === 'side_counter' || r.id === 'counter13' || r.id === 'bp_station');
       const fy = isNested ? 0.036 : 0.02;
       const geo = new THREE.ShapeGeometry(s); geo.rotateX(-Math.PI / 2);
-      const pad = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: r.floorColor, roughness: 0.62 }));
+      const pad = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: r.floorColor, roughness: 0.72 }));
       pad.position.y = fy; pad.receiveShadow = true; scene.add(pad);
 
       const hl = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: r.accentColor, transparent: true, opacity: 0, depthWrite: false }));
@@ -483,6 +561,48 @@ export function buildStandaloneHtml(): string {
       sp.position.set(lx, 3.05, lz);
       labelsGroup.add(sp);
     });
+
+    // Corridor waiting chairs: front of Counter 10, back-to-back Exam 3-6, Door 2 top wall row
+    [-0.05, 2.05].forEach((bz) => {
+      const b = makeBench(3); b.position.set(-6.0, 0, bz); b.rotation.y = -Math.PI / 2; scene.add(b);
+    });
+    [-6.1, -2.8, 0.5, 3.8, 7.1].forEach((bx) => {
+      const bn = makeBench(4); bn.position.set(bx, 0, 4.21); bn.rotation.y = Math.PI; scene.add(bn);
+      const bs = makeBench(4); bs.position.set(bx, 0, 4.69); bs.rotation.y = 0; scene.add(bs);
+    });
+    [-2.8, 0.6, 4.0, 7.4, 10.8, 14.2].forEach((bx) => {
+      const bt = makeBench(4); bt.position.set(bx, 0, -11.15); bt.rotation.y = 0; scene.add(bt);
+    });
+
+    // Overhead Entrance 1 & 2 signs + Glowing Green Fire Exit signs (exact arrow direction toward บันไดหนีไฟ)
+    const addOverheadSign = (frontMat, backMat, w, h, x, y, z, rotY = 0, topMat = null) => {
+      const sg = new THREE.Group(); sg.position.set(x, y, z); sg.rotation.y = rotY;
+      addBox(sg, w + 0.08, h + 0.06, 0.1, M.darkMetal, 0, 0, 0);
+      const f1 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), frontMat); f1.position.z = 0.053; sg.add(f1);
+      const f2 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), backMat); f2.position.z = -0.053; f2.rotation.y = Math.PI; sg.add(f2);
+      if (topMat) {
+        const ft = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.36), topMat);
+        ft.position.y = h / 2 + 0.036; ft.rotation.x = -Math.PI / 2; sg.add(ft);
+      }
+      corridorSignsGroup.add(sg);
+    };
+    const ent1Mat = makeSignMat('ประตูทางเข้า 1', 'ENTRANCE 1', '#0369a1', '#ffffff', 0.3);
+    const ent2Mat = makeSignMat('ประตู 2', 'ENTRANCE 2', '#0369a1', '#ffffff', 0.3);
+    addOverheadSign(ent1Mat, ent1Mat, 1.55, 0.5, -6.5, 2.74, -4.6, 0);
+    addOverheadSign(ent2Mat, ent2Mat, 1.4, 0.5, -4.8, 2.74, -10.05, Math.PI / 2);
+
+    const exitLeftMat = makeFireExitMat('left');
+    const exitRightMat = makeFireExitMat('right');
+    [
+      [-17.9, 6.2, Math.PI / 2],
+      [-11.6, 4.45, 0],
+      [1.2, 4.45, 0],
+      [12.6, 2.9, 0],
+      [5.6, -3.45, 0],
+      [5.6, -9.9, 0],
+      [-6.0, -2.0, Math.PI / 2],
+      [17.6, -5.5, Math.PI / 2],
+    ].forEach(([sx, sz, rotY]) => addOverheadSign(exitLeftMat, exitRightMat, 1.32, 0.48, sx, 2.68, sz, rotY, exitLeftMat));
 
     // Interactive HUD & Camera
     let selectedId = null, hoveredId = null, animCam = false, wallTarget = 1, wallCur = 1;
@@ -595,6 +715,7 @@ export function buildStandaloneHtml(): string {
       wallCur = THREE.MathUtils.damp(wallCur, wallTarget, 8, dt);
       wallsGroup.scale.y = wallCur;
       labelsGroup.position.y = (wallCur - 1) * 1.45;
+      corridorSignsGroup.position.y = (wallCur - 1) * 1.45;
       controls.update();
       renderer.render(scene, camera);
     }

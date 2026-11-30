@@ -59,17 +59,30 @@ export function createCorridorFloorTexture(maxAniso: number): THREE.CanvasTextur
     512,
     maxAniso,
     (ctx, w, h) => {
-      ctx.fillStyle = '#e7edf3';
+      // Calm honed architectural terrazzo-slate hospital floor (zero white glare)
+      ctx.fillStyle = '#a8b2be';
       ctx.fillRect(0, 0, w, h);
       const step = 128;
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
           const alt = ((x / step + y / step) % 2) === 0;
-          ctx.fillStyle = alt ? '#edf2f7' : '#e4ebf2';
+          ctx.fillStyle = alt ? '#b6c0cb' : '#aeb8c4';
           ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
         }
       }
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      // Subtle deterministic matte terrazzo mineral flecks
+      const flecks = ['#94a3b8', '#cbd5e1', '#8492a6', '#c1cad4'];
+      for (let i = 0; i < 420; i++) {
+        const fx = ((i * 73 + 19) % 508) + 2;
+        const fy = ((i * 137 + 43) % 508) + 2;
+        const r = (i % 3) + 1;
+        ctx.fillStyle = flecks[i % flecks.length];
+        ctx.globalAlpha = 0.32;
+        ctx.fillRect(fx, fy, r, r);
+      }
+      ctx.globalAlpha = 1;
+      // Clean recessed grout grid
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.34)';
       ctx.lineWidth = 2;
       for (let i = 0; i <= w; i += step) {
         ctx.beginPath();
@@ -102,13 +115,146 @@ export function createSignTexture(
     ctx.fillStyle = fg;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 64px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    const topSize = textTop.length > 12 ? 50 : 64;
+    ctx.font = `bold ${topSize}px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif`;
     ctx.fillText(textTop, w / 2, textBottom ? h * 0.38 : h * 0.5);
     if (textBottom) {
-      ctx.font = 'bold 44px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(textBottom, w / 2, h * 0.72);
+      ctx.font = 'bold 40px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(textBottom, w / 2, h * 0.73);
     }
   });
+}
+
+/** High-contrast ISO-style green Fire Exit sign with bold vector directional arrow */
+export function createFireExitSignTexture(
+  arrowDir: 'left' | 'right' | 'none',
+  maxAniso: number,
+): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 256, maxAniso, (ctx, w, h) => {
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+
+    const drawBoldArrow = (cx: number, cy: number, dir: 'left' | 'right') => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (dir === 'right') ctx.scale(-1, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      // Left-pointing bold chevron arrow
+      ctx.moveTo(-64, 0);
+      ctx.lineTo(-4, -52);
+      ctx.lineTo(-4, -22);
+      ctx.lineTo(62, -22);
+      ctx.lineTo(62, 22);
+      ctx.lineTo(-4, 22);
+      ctx.lineTo(-4, 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (arrowDir === 'left') {
+      drawBoldArrow(100, h * 0.5, 'left');
+      ctx.font = 'bold 58px "Noto Sans Thai", sans-serif';
+      ctx.fillText('ทางหนีไฟ', 330, h * 0.37);
+      ctx.font = 'bold 38px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('FIRE EXIT', 330, h * 0.72);
+    } else if (arrowDir === 'right') {
+      drawBoldArrow(412, h * 0.5, 'right');
+      ctx.font = 'bold 58px "Noto Sans Thai", sans-serif';
+      ctx.fillText('ทางหนีไฟ', 182, h * 0.37);
+      ctx.font = 'bold 38px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('FIRE EXIT', 182, h * 0.72);
+    } else {
+      ctx.font = 'bold 64px "Noto Sans Thai", sans-serif';
+      ctx.fillText('ทางหนีไฟ', w / 2, h * 0.37);
+      ctx.font = 'bold 42px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('FIRE EXIT', w / 2, h * 0.72);
+    }
+  });
+}
+
+/** Prominent 3D Fire Extinguisher safety symbol sprite (visible from overview & close-up) */
+export function createFireExtinguisherMarkerSprite(maxAniso: number): THREE.Sprite {
+  const tex = makeCanvasTexture(256, 256, maxAniso, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // Red circular safety badge with crisp white outer ring
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2 - 14, 92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    // Bold white fire extinguisher silhouette inside badge
+    ctx.fillStyle = '#ffffff';
+    // Cylinder body
+    ctx.beginPath();
+    ctx.roundRect(102, 82, 54, 92, 16);
+    ctx.fill();
+    // Neck & handle lever
+    ctx.fillRect(120, 62, 18, 22);
+    ctx.fillRect(104, 52, 56, 12);
+    ctx.beginPath();
+    ctx.moveTo(138, 52);
+    ctx.lineTo(164, 42);
+    ctx.lineTo(164, 54);
+    ctx.lineTo(138, 60);
+    ctx.closePath();
+    ctx.fill();
+    // Hose curving to left nozzle cone
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(118, 66);
+    ctx.quadraticCurveTo(78, 66, 78, 108);
+    ctx.lineTo(78, 126);
+    ctx.stroke();
+    // Discharge horn cone
+    ctx.beginPath();
+    ctx.moveTo(78, 122);
+    ctx.lineTo(64, 152);
+    ctx.lineTo(92, 152);
+    ctx.closePath();
+    ctx.fill();
+    // Red stripe detail across white cylinder
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(112, 114, 34, 14);
+
+    // Compact bottom Thai caption pill integrated cleanly into badge
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.roundRect(38, 194, 180, 44, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 26px "Noto Sans Thai", sans-serif';
+    ctx.fillText('ถังดับเพลิง', w / 2, 217);
+  });
+
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.55, 1.55, 1);
+  sprite.renderOrder = 24;
+  return sprite;
 }
 
 export function createLabelSprite(
@@ -124,7 +270,7 @@ export function createLabelSprite(
   // Clean architectural label plate
   const r = 18;
   ctx.clearRect(0, 0, 512, 128);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
   ctx.beginPath();
   ctx.roundRect(14, 18, 484, 92, r);
   ctx.fill();
@@ -144,7 +290,7 @@ export function createLabelSprite(
   ctx.fillStyle = '#f8fafc';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const fontSize = title.length > 15 ? 34 : 42;
+  const fontSize = title.length > 22 ? 26 : title.length > 15 ? 32 : 42;
   ctx.font = `600 ${fontSize}px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif`;
   ctx.fillText(title, 256, 70);
 
@@ -315,8 +461,8 @@ export function createMaterialPalette(
   );
 
   return {
-    whiteCabinet: track(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.05 })),
-    warmOak: track(new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.62, metalness: 0.04 })),
+    whiteCabinet: track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.04 })),
+    warmOak: track(new THREE.MeshStandardMaterial({ color: 0xc99664, roughness: 0.66, metalness: 0.03 })),
     darkWood: track(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.58, metalness: 0.05 })),
     brushedSteel: track(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.86 })),
     chrome: track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.94 })),
@@ -625,6 +771,56 @@ export function createPottedPlant(p: MaterialPalette): THREE.Group {
   return g;
 }
 
+/** Multi-seat Hospital Waiting Bench (backrest at local z = -0.2, seats face +Z) */
+export function createWaitingBench(
+  p: MaterialPalette,
+  seats = 4,
+  seatMat?: THREE.Material,
+): THREE.Group {
+  const g = new THREE.Group();
+  const pitch = 0.58;
+  const totalW = seats * pitch + 0.1;
+  const legX = totalW / 2 - 0.18;
+  const cushion = seatMat ?? p.medicalTeal;
+
+  // Under-seat steel beam & chrome leg frames
+  addShadowed(g, new THREE.BoxGeometry(totalW, 0.06, 0.08), p.matteDarkMetal, 0, 0.38, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.07, 0.38, 0.44), p.chrome, -legX, 0.19, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.07, 0.38, 0.44), p.chrome, legX, 0.19, 0);
+  // Subtle armrests on outer ends
+  addShadowed(g, new THREE.BoxGeometry(0.04, 0.18, 0.32), p.chrome, -totalW / 2 + 0.02, 0.54, -0.02);
+  addShadowed(g, new THREE.BoxGeometry(0.04, 0.18, 0.32), p.chrome, totalW / 2 - 0.02, 0.54, -0.02);
+
+  const startX = -((seats - 1) * pitch) / 2;
+  for (let i = 0; i < seats; i++) {
+    const sx = startX + i * pitch;
+    addShadowed(g, new THREE.BoxGeometry(0.49, 0.065, 0.42), cushion, sx, 0.44, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.47, 0.38, 0.055), cushion, sx, 0.65, -0.2);
+  }
+  return g;
+}
+
+/** 7-part Clinical Ultrasound Machine Console (for ห้อง 11 นัดผ่าตัด/อัลตราซาวด์) */
+export function createUltrasoundMachine(p: MaterialPalette): THREE.Group {
+  const g = new THREE.Group();
+  // Wheeled base & main white medical console tower
+  addShadowed(g, new THREE.BoxGeometry(0.56, 0.08, 0.62), p.matteDarkMetal, 0, 0.08, 0);
+  addShadowed(g, new THREE.BoxGeometry(0.48, 0.78, 0.52), p.whiteCabinet, 0, 0.5, -0.02);
+  // Tilted keyboard & trackball control deck
+  addShadowed(g, new THREE.BoxGeometry(0.54, 0.08, 0.44), p.brushedSteel, 0, 0.92, 0.08);
+  addShadowed(g, new THREE.BoxGeometry(0.36, 0.03, 0.2), p.matteDarkMetal, -0.04, 0.97, 0.08, 0, false);
+  // Transducer probe holders on side
+  addShadowed(g, new THREE.CylinderGeometry(0.026, 0.02, 0.18, 8), p.medicalBlue, 0.28, 0.96, 0.02);
+  addShadowed(g, new THREE.CylinderGeometry(0.026, 0.02, 0.18, 8), p.medicalTeal, 0.28, 0.96, 0.14);
+  // Articulated monitor post + high-contrast ultrasound imaging screen
+  addShadowed(g, new THREE.CylinderGeometry(0.03, 0.035, 0.36, 8), p.chrome, 0, 1.12, -0.14);
+  addShadowed(g, new THREE.BoxGeometry(0.54, 0.38, 0.045), p.matteDarkMetal, 0, 1.38, -0.12);
+  const usScr = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.33), p.screenXray);
+  usScr.position.set(0, 1.38, -0.095);
+  g.add(usScr);
+  return g;
+}
+
 /** Complete Room Interior Populator */
 export function populateRoomInterior(
   roomId: string,
@@ -684,11 +880,17 @@ export function populateRoomInterior(
       addShadowed(g, new THREE.CylinderGeometry(0.02, 0.02, 1.85, 8), p.chrome, 0.1, 0.95, 1.68);
       addShadowed(g, new THREE.BoxGeometry(0.24, 0.04, 0.22), p.matteDarkMetal, 0.1, 1.76, 1.58);
     } else if (num === 9) {
-      // CRITICAL MATCH TO FLOOR PLAN: Red Fire Extinguisher prominently in Exam Room 9!
+      // CRITICAL MATCH TO FLOOR PLAN: Red Fire Extinguisher + prominent symbol badge in Exam Room 9!
       const ext = createFireExtinguisher(p, maxAniso);
-      ext.position.set(1.65, 0, -1.45);
+      ext.position.set(1.58, 0, -1.32);
       ext.rotation.y = -Math.PI / 2;
       g.add(ext);
+
+      // Prominent floating safety symbol badge directly above the extinguisher so it's unmistakable from overview
+      const marker = createFireExtinguisherMarkerSprite(maxAniso);
+      marker.position.set(1.55, 2.72, -1.25);
+      p.disposables.push(marker.material, marker.material.map!);
+      g.add(marker);
     }
     return g;
   }
@@ -978,16 +1180,33 @@ export function populateRoomInterior(
     return g;
   }
 
-  // 9. ห้องนัดผ่าตัด (Surgery Scheduling Room)
+  // 9. ห้อง 11 นัดผ่าตัด/อัลตราซาวด์ (Room 11 Surgery Scheduling & Ultrasound)
   if (roomId === 'surgery_booking') {
-    const desk = createDoctorDesk(p, p.screenXray);
-    desk.position.set(-0.25, 0, 0.05);
+    // Surgical consultation desk on left half
+    const desk = createDoctorDesk(p, p.screenEhr);
+    desk.scale.set(0.8, 1, 0.8);
+    desk.position.set(-1.12, 0, -0.15);
     g.add(desk);
-    // Wall surgical schedule whiteboard
-    addShadowed(g, new THREE.BoxGeometry(1.85, 0.95, 0.05), p.porcelain, 0.2, 1.48, -1.82);
-    addShadowed(g, new THREE.BoxGeometry(1.9, 1.0, 0.03), p.brushedSteel, 0.2, 1.48, -1.84);
-    // Consent & file storage cabinet
-    addShadowed(g, new THREE.BoxGeometry(0.52, 1.65, 1.25), p.whiteCabinet, 1.8, 0.825, 0.2);
+
+    // Wall surgical schedule whiteboard on north wall
+    addShadowed(g, new THREE.BoxGeometry(1.55, 0.88, 0.05), p.porcelain, -0.95, 1.48, -1.82);
+    addShadowed(g, new THREE.BoxGeometry(1.6, 0.93, 0.03), p.brushedSteel, -0.95, 1.48, -1.84);
+
+    // Ultrasound exam bed on right half
+    const usBed = createExamBed(p, false);
+    usBed.scale.set(0.86, 1, 0.86);
+    usBed.position.set(1.22, 0, 0.25);
+    usBed.rotation.y = Math.PI / 2;
+    g.add(usBed);
+
+    // Dedicated Ultrasound Imaging Console beside the bed
+    const usMachine = createUltrasoundMachine(p);
+    usMachine.position.set(0.28, 0, -0.45);
+    usMachine.rotation.y = Math.PI / 3;
+    g.add(usMachine);
+
+    // Compact medical file & ultrasound gel cabinet
+    addShadowed(g, new THREE.BoxGeometry(0.46, 1.45, 0.85), p.whiteCabinet, 1.92, 0.725, -1.35);
     return g;
   }
 
@@ -1160,16 +1379,8 @@ export function populateRoomInterior(
     // 2 rows of 4-seat hospital waiting benches across the waiting lobby
     [-1.2, 0.55].forEach((rz) => {
       [-1.9, 1.8].forEach((rx) => {
-        const bench = new THREE.Group();
+        const bench = createWaitingBench(p, 4);
         bench.position.set(rx, 0, rz);
-        addShadowed(bench, new THREE.BoxGeometry(2.45, 0.06, 0.08), p.matteDarkMetal, 0, 0.38, 0);
-        addShadowed(bench, new THREE.BoxGeometry(0.08, 0.38, 0.46), p.chrome, -1.05, 0.19, 0);
-        addShadowed(bench, new THREE.BoxGeometry(0.08, 0.38, 0.46), p.chrome, 1.05, 0.19, 0);
-        for (let i = 0; i < 4; i++) {
-          const sx = -0.9 + i * 0.6;
-          addShadowed(bench, new THREE.BoxGeometry(0.5, 0.07, 0.44), p.medicalTeal, sx, 0.44, 0);
-          addShadowed(bench, new THREE.BoxGeometry(0.48, 0.4, 0.06), p.medicalTeal, sx, 0.66, -0.2);
-        }
         g.add(bench);
       });
     });
@@ -1227,4 +1438,139 @@ export function populateRoomInterior(
   }
 
   return g;
+}
+
+/** Corridor waiting seating, overhead Entrance 1 & 2 signage, and illuminated Fire Exit signs */
+export function createCorridorFurnishings(
+  p: MaterialPalette,
+  maxAniso: number,
+): { furnitureGroup: THREE.Group; signsGroup: THREE.Group } {
+  const furnitureGroup = new THREE.Group();
+  const signsGroup = new THREE.Group();
+
+  // 1. Waiting chairs directly in front of เคาเตอร์ 10 (facing -X toward Counter 10)
+  [-0.05, 2.05].forEach((bz) => {
+    const bench = createWaitingBench(p, 3, p.medicalTeal);
+    bench.position.set(-6.0, 0, bz);
+    bench.rotation.y = -Math.PI / 2;
+    furnitureGroup.add(bench);
+  });
+
+  // 2. Back-to-back waiting chairs in the central corridor between ห้องตรวจ 3–6 and middle exam row
+  // North row faces -Z toward ห้องตรวจ 9, 8, 7, ห้อง 11; South row faces +Z toward ห้องตรวจ 3–6
+  [-6.1, -2.8, 0.5, 3.8, 7.1].forEach((bx) => {
+    const northBench = createWaitingBench(p, 4, p.medicalTeal);
+    northBench.position.set(bx, 0, 4.21);
+    northBench.rotation.y = Math.PI;
+    furnitureGroup.add(northBench);
+
+    const southBench = createWaitingBench(p, 4, p.medicalTeal);
+    southBench.position.set(bx, 0, 4.69);
+    southBench.rotation.y = 0;
+    furnitureGroup.add(southBench);
+  });
+
+  // 3. Single-row wall-backed waiting chairs along ประตู 2 corridor from ห้องส่องกล้อง to ห้องหัตถการ
+  // Backrests against north outer wall (z = -11.5), facing +Z toward diagnostic rooms
+  [-2.8, 0.6, 4.0, 7.4, 10.8, 14.2].forEach((bx) => {
+    const topBench = createWaitingBench(p, 4, p.medicalTeal);
+    topBench.position.set(bx, 0, -11.15);
+    topBench.rotation.y = 0;
+    furnitureGroup.add(topBench);
+  });
+
+  // Helper to build a double-sided overhead hanging architectural sign
+  const createOverheadSign = (
+    frontTex: THREE.CanvasTexture,
+    backTex: THREE.CanvasTexture,
+    emissivePower: number,
+    width: number,
+    height: number,
+    x: number,
+    y: number,
+    z: number,
+    rotY = 0,
+    topTex?: THREE.CanvasTexture,
+  ) => {
+    const signGroup = new THREE.Group();
+    signGroup.position.set(x, y, z);
+    signGroup.rotation.y = rotY;
+
+    // Dark aluminum slim housing & suspension rods
+    addShadowed(signGroup, new THREE.BoxGeometry(width + 0.08, height + 0.06, 0.1), p.matteDarkMetal, 0, 0, 0, 0, false);
+    addShadowed(signGroup, new THREE.CylinderGeometry(0.016, 0.016, 0.34, 8), p.chrome, -width * 0.34, -height / 2 - 0.14, 0, 0, false);
+    addShadowed(signGroup, new THREE.CylinderGeometry(0.016, 0.016, 0.34, 8), p.chrome, width * 0.34, -height / 2 - 0.14, 0, 0, false);
+
+    const makeFaceMat = (tex: THREE.CanvasTexture) => {
+      p.disposables.push(tex);
+      const m = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissiveMap: tex,
+        emissive: 0xffffff,
+        emissiveIntensity: emissivePower,
+        roughness: 0.25,
+      });
+      p.disposables.push(m);
+      return m;
+    };
+
+    const frontMat = makeFaceMat(frontTex);
+    const backMat = backTex === frontTex ? frontMat : makeFaceMat(backTex);
+
+    const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(width, height), frontMat);
+    frontFace.position.z = 0.053;
+    signGroup.add(frontFace);
+
+    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(width, height), backMat);
+    backFace.position.z = -0.053;
+    backFace.rotation.y = Math.PI;
+    signGroup.add(backFace);
+
+    // Optional top-readable strip for 2D top-down camera views (points along group -X)
+    if (topTex) {
+      const topMat = topTex === frontTex ? frontMat : makeFaceMat(topTex);
+      const topFace = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.36), topMat);
+      topFace.position.y = height / 2 + 0.036;
+      topFace.rotation.x = -Math.PI / 2;
+      signGroup.add(topFace);
+    }
+
+    signsGroup.add(signGroup);
+  };
+
+  // 4. Overhead Entrance Door Signs (standing with back to Elevator: right = ประตูทางเข้า 1, left = ประตู 2)
+  const ent1Tex = createSignTexture('ประตูทางเข้า 1', 'ENTRANCE 1', '#0369a1', '#ffffff', maxAniso);
+  createOverheadSign(ent1Tex, ent1Tex, 0.3, 1.55, 0.5, -6.5, 2.74, -4.6, 0);
+  const ent2Tex = createSignTexture('ประตู 2', 'ENTRANCE 2', '#0369a1', '#ffffff', maxAniso);
+  createOverheadSign(ent2Tex, ent2Tex, 0.3, 1.4, 0.5, -4.8, 2.74, -10.05, Math.PI / 2);
+
+  // 5. Glowing Green Emergency Fire Exit Signs (ป้ายทางหนีไฟ)
+  // Convention: frontFace has LEFT arrow (points along local -X), backFace has RIGHT arrow (also points along local -X!)
+  //   - rotY = 0          -> local -X = world -X (West, toward บันไดหนีไฟ)
+  //   - rotY = Math.PI/2  -> local -X = world +Z (South, down corridor toward บันไดหนีไฟ)
+  const exitLeftTex = createFireExitSignTexture('left', maxAniso);
+  const exitRightTex = createFireExitSignTexture('right', maxAniso);
+  const fireExitPlacements: [number, number, number][] = [
+    // Far-left vertical corridor -> points South (+Z) straight into บันไดหนีไฟ
+    [-17.9, 6.2, Math.PI / 2],
+    // Lower-left horizontal corridor -> points West (-X) to far-left corridor -> บันไดหนีไฟ
+    [-11.6, 4.45, 0],
+    // Lower-center horizontal corridor -> points West (-X) toward บันไดหนีไฟ
+    [1.2, 4.45, 0],
+    // Lower-right horizontal corridor -> points West (-X) toward บันไดหนีไฟ
+    [12.6, 2.9, 0],
+    // Middle corridor between diagnostic & middle exam rooms -> points West (-X) toward central exit route
+    [5.6, -3.45, 0],
+    // Top corridor (Door 2 hallway) -> points West (-X) toward Door 2 & exit route
+    [5.6, -9.9, 0],
+    // Central vertical corridor (in front of Counter 10) -> points South (+Z) to lower corridor -> บันไดหนีไฟ
+    [-6.0, -2.0, Math.PI / 2],
+    // Far-right vertical corridor (east of Procedure room) -> points South (+Z) to lower corridor
+    [17.6, -5.5, Math.PI / 2],
+  ];
+  fireExitPlacements.forEach(([sx, sz, rotY]) => {
+    createOverheadSign(exitLeftTex, exitRightTex, 0.62, 1.32, 0.48, sx, 2.68, sz, rotY, exitLeftTex);
+  });
+
+  return { furnitureGroup, signsGroup };
 }
