@@ -66,7 +66,7 @@ export function createClinicScene(
   const width = container.clientWidth || window.innerWidth;
   const height = container.clientHeight || window.innerHeight;
 
-  const camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 220);
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 220);
   const initialPreset = CAMERA_PRESETS[0];
   camera.position.set(...initialPreset.position);
 
@@ -229,6 +229,31 @@ export function createClinicScene(
   const WALL_T = 0.14;
   const DOOR_H = 2.08;
 
+  // Track occupied 1D intervals per axis-aligned wall line to guarantee ZERO coplanar Z-fighting
+  const wallIntervals = new Map<string, [number, number][]>();
+  const capIntervals = new Map<string, [number, number][]>();
+
+  const subtractIntervals = (
+    occupied: [number, number][],
+    start: number,
+    end: number,
+  ): [number, number][] => {
+    let remaining: [number, number][] = [[start, end]];
+    for (const [os, oe] of occupied) {
+      const next: [number, number][] = [];
+      for (const [rs, re] of remaining) {
+        if (oe <= rs + 0.01 || os >= re - 0.01) {
+          next.push([rs, re]);
+        } else {
+          if (os > rs + 0.02) next.push([rs, os]);
+          if (oe < re - 0.02) next.push([oe, re]);
+        }
+      }
+      remaining = next;
+    }
+    return remaining;
+  };
+
   const addWallSegment = (
     x1: number,
     z1: number,
@@ -243,14 +268,47 @@ export function createClinicScene(
     const dz = z2 - z1;
     const len = Math.hypot(dx, dz);
     if (len < 0.04) return;
-    const geo = new THREE.BoxGeometry(len, height, thickness);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set((x1 + x2) / 2, baseY + height / 2, (z1 + z2) / 2);
-    mesh.rotation.y = -Math.atan2(dz, dx);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    wallsGroup.add(mesh);
-    disposables.push(geo);
+
+    const isHoriz = Math.abs(dz) < 0.01;
+    const isVert = Math.abs(dx) < 0.01;
+    const isCap = baseY >= WALL_H - 0.02;
+    const isFullWall = baseY === 0 && Math.abs(height - WALL_H) < 0.02;
+
+    // Slight vertical-wall inset prevents coplanar Z-fighting at every 90-degree corner/T-junction
+    const effH = isVert ? height - 0.008 : height;
+    const effT = isVert ? thickness - 0.01 : thickness;
+
+    const emitSegment = (ax: number, az: number, bx: number, bz: number) => {
+      const sLen = Math.hypot(bx - ax, bz - az);
+      if (sLen < 0.04) return;
+      const geo = new THREE.BoxGeometry(sLen, effH, effT);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set((ax + bx) / 2, baseY + effH / 2, (az + bz) / 2);
+      mesh.rotation.y = -Math.atan2(bz - az, bx - ax);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      wallsGroup.add(mesh);
+      disposables.push(geo);
+    };
+
+    // Deduplicate overlapping coplanar walls/caps along the exact same line
+    if ((isHoriz || isVert) && (isFullWall || isCap)) {
+      const store = isCap ? capIntervals : wallIntervals;
+      const key = isHoriz ? `H:${z1.toFixed(2)}` : `V:${x1.toFixed(2)}`;
+      const a = isHoriz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const b = isHoriz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const occupied = store.get(key) ?? [];
+      const pieces = subtractIntervals(occupied, a, b);
+      for (const [ps, pe] of pieces) {
+        occupied.push([ps, pe]);
+        if (isHoriz) emitSegment(ps, z1, pe, z1);
+        else emitSegment(x1, ps, x1, pe);
+      }
+      store.set(key, occupied);
+      return;
+    }
+
+    emitSegment(x1, z1, x2, z2);
   };
 
   const addDoorwayWall = (
@@ -342,11 +400,12 @@ export function createClinicScene(
     }
   };
 
-  // Outer Perimeter Building Walls
-  addWallSegment(FLOOR_BOUNDS.x1, FLOOR_BOUNDS.z1, FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z1, outerWallMaterial);
-  addWallSegment(FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z1, FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z2, outerWallMaterial);
-  addWallSegment(FLOOR_BOUNDS.x1, FLOOR_BOUNDS.z1, FLOOR_BOUNDS.x1, 10.1, outerWallMaterial);
-  addWallSegment(-16.8, FLOOR_BOUNDS.z2, FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z2, outerWallMaterial);
+  // Outer Perimeter Building Shell (offset outward by 0.16m so it NEVER overlaps room walls behind Exam 1-6, Storage, Elevator)
+  const EXT = 0.16;
+  addWallSegment(FLOOR_BOUNDS.x1 - EXT, FLOOR_BOUNDS.z1 - EXT, FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z1 - EXT, outerWallMaterial);
+  addWallSegment(FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z1 - EXT, FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z2 + EXT, outerWallMaterial);
+  addWallSegment(FLOOR_BOUNDS.x1 - EXT, FLOOR_BOUNDS.z1 - EXT, FLOOR_BOUNDS.x1 - EXT, 10.1, outerWallMaterial);
+  addWallSegment(-16.8, FLOOR_BOUNDS.z2 + EXT, FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z2 + EXT, outerWallMaterial);
 
   // Corridor partition walls with double doors (exact match to floor plan)
   CORRIDOR_PARTITIONS.forEach((part) => {

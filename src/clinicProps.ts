@@ -257,6 +257,87 @@ export function createFireExtinguisherMarkerSprite(maxAniso: number): THREE.Spri
   return sprite;
 }
 
+/** Prominent 3D Fire Exit Staircase safety symbol sprite (บันไดหนีไฟ) */
+export function createFireExitStairsMarkerSprite(maxAniso: number): THREE.Sprite {
+  const tex = makeCanvasTexture(256, 256, maxAniso, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // ISO Emergency Green rounded square safety badge with crisp white border
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.roundRect(24, 14, 208, 174, 26);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    // Descending staircase pictogram (right-to-left or left-to-right steps)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(54, 158);
+    ctx.lineTo(54, 136);
+    ctx.lineTo(84, 136);
+    ctx.lineTo(84, 114);
+    ctx.lineTo(114, 114);
+    ctx.lineTo(114, 92);
+    ctx.lineTo(146, 92);
+    ctx.lineTo(146, 70);
+    ctx.lineTo(198, 70);
+    ctx.lineTo(198, 158);
+    ctx.closePath();
+    ctx.fill();
+
+    // Running evacuation figure descending stairs
+    ctx.fillStyle = '#ffffff';
+    // Head
+    ctx.beginPath();
+    ctx.arc(100, 48, 13, 0, Math.PI * 2);
+    ctx.fill();
+    // Torso & limbs
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(96, 62);
+    ctx.lineTo(84, 92);
+    // Front & back arms
+    ctx.moveTo(64, 72);
+    ctx.lineTo(94, 72);
+    ctx.lineTo(120, 62);
+    // Legs stepping down
+    ctx.moveTo(84, 92);
+    ctx.lineTo(66, 118);
+    ctx.moveTo(84, 92);
+    ctx.lineTo(106, 102);
+    ctx.stroke();
+
+    // Compact Thai caption pill below icon
+    ctx.fillStyle = '#166534';
+    ctx.beginPath();
+    ctx.roundRect(26, 194, 204, 46, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 26px "Noto Sans Thai", sans-serif';
+    ctx.fillText('บันไดหนีไฟ', w / 2, 218);
+  });
+
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.7, 1.7, 1);
+  sprite.renderOrder = 24;
+  return sprite;
+}
+
 export function createLabelSprite(
   title: string,
   accentHex: string,
@@ -1434,6 +1515,12 @@ export function populateRoomInterior(
     const exitBox = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.1), exitMat);
     exitBox.position.set(0, 2.24, -0.82);
     g.add(exitBox);
+
+    // Prominent ISO green Fire Exit Staircase symbol badge above stairwell
+    const stairMarker = createFireExitStairsMarkerSprite(maxAniso);
+    stairMarker.position.set(0, 3.65, 0.05);
+    p.disposables.push(stairMarker.material, stairMarker.material.map!);
+    g.add(stairMarker);
     return g;
   }
 

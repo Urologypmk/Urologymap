@@ -18,7 +18,7 @@ export function buildStandaloneHtml(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>แผนที่ห้องตรวจโรค 3 มิติ (Interactive 3D Clinic Map)</title>
+  <title>แผนผังห้องตรวจโรคศัลยกรรมทางเดินปัสสาวะ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -106,7 +106,7 @@ export function buildStandaloneHtml(): string {
 <body>
   <div id="viewport"></div>
   <div class="top-badge">
-    <h1>แผนที่ห้องตรวจโรค 3 มิติ</h1>
+    <h1>แผนผังห้องตรวจโรคศัลยกรรมทางเดินปัสสาวะ</h1>
     <p>คลิกที่ห้องเพื่อดูรายละเอียดและจำลองอุปกรณ์ภายใน · ลากเพื่อหมุน · เลื่อนล้อเมาส์เพื่อซูม</p>
   </div>
   <div id="hover-tip"></div>
@@ -154,7 +154,7 @@ export function buildStandaloneHtml(): string {
     scene.background = new THREE.Color(0xc8d2de);
     scene.fog = new THREE.FogExp2(0xc8d2de, 0.0064);
 
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.2, 220);
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 220);
     camera.position.set(...CAMERA_PRESETS[0].position);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -266,14 +266,51 @@ export function buildStandaloneHtml(): string {
     scene.add(corridorSignsGroup);
 
     const WALL_H = 2.45, WALL_T = 0.14, DOOR_H = 2.08;
+    const wallInt = new Map(), capInt = new Map();
+    const subInt = (occ, s, e) => {
+      let rem = [[s, e]];
+      for (const [os, oe] of occ) {
+        const nxt = [];
+        for (const [rs, re] of rem) {
+          if (oe <= rs + 0.01 || os >= re - 0.01) nxt.push([rs, re]);
+          else {
+            if (os > rs + 0.02) nxt.push([rs, os]);
+            if (oe < re - 0.02) nxt.push([oe, re]);
+          }
+        }
+        rem = nxt;
+      }
+      return rem;
+    };
     const addWallSeg = (x1, z1, x2, z2, mat, h = WALL_H, by = 0, t = WALL_T) => {
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.04) return;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, t), mat);
-      m.position.set((x1 + x2) / 2, by + h / 2, (z1 + z2) / 2);
-      m.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
-      m.castShadow = true; m.receiveShadow = true;
-      wallsGroup.add(m);
+      const isH = Math.abs(z2 - z1) < 0.01, isV = Math.abs(x2 - x1) < 0.01;
+      const isCap = by >= WALL_H - 0.02, isFull = by === 0 && Math.abs(h - WALL_H) < 0.02;
+      const eh = isV ? h - 0.008 : h, et = isV ? t - 0.01 : t;
+      const emit = (ax, az, bx, bz) => {
+        const sl = Math.hypot(bx - ax, bz - az);
+        if (sl < 0.04) return;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(sl, eh, et), mat);
+        m.position.set((ax + bx) / 2, by + eh / 2, (az + bz) / 2);
+        m.rotation.y = -Math.atan2(bz - az, bx - ax);
+        m.castShadow = true; m.receiveShadow = true;
+        wallsGroup.add(m);
+      };
+      if ((isH || isV) && (isFull || isCap)) {
+        const st = isCap ? capInt : wallInt;
+        const k = isH ? 'H:' + z1.toFixed(2) : 'V:' + x1.toFixed(2);
+        const a = isH ? Math.min(x1, x2) : Math.min(z1, z2);
+        const b = isH ? Math.max(x1, x2) : Math.max(z1, z2);
+        const occ = st.get(k) || [];
+        for (const [ps, pe] of subInt(occ, a, b)) {
+          occ.push([ps, pe]);
+          if (isH) emit(ps, z1, pe, z1); else emit(x1, ps, x1, pe);
+        }
+        st.set(k, occ);
+        return;
+      }
+      emit(x1, z1, x2, z2);
     };
 
     const addDoorWall = (x1, z1, x2, z2, doorPos, doorW, mat, accent) => {
@@ -294,11 +331,12 @@ export function buildStandaloneHtml(): string {
       if (capMat) addWallSeg(x1, z1, x2, z2, capMat, 0.09, WALL_H, WALL_T + 0.03);
     };
 
-    // Outer perimeter & corridor partitions
-    addWallSeg(FLOOR_BOUNDS.x1, FLOOR_BOUNDS.z1, FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z1, M.outerWall);
-    addWallSeg(FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z1, FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z2, M.outerWall);
-    addWallSeg(FLOOR_BOUNDS.x1, FLOOR_BOUNDS.z1, FLOOR_BOUNDS.x1, 10.1, M.outerWall);
-    addWallSeg(-16.8, FLOOR_BOUNDS.z2, FLOOR_BOUNDS.x2, FLOOR_BOUNDS.z2, M.outerWall);
+    // Outer perimeter shell (offset outward by 0.16m to eliminate Z-fighting with room walls) & corridor partitions
+    const EXT = 0.16;
+    addWallSeg(FLOOR_BOUNDS.x1 - EXT, FLOOR_BOUNDS.z1 - EXT, FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z1 - EXT, M.outerWall);
+    addWallSeg(FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z1 - EXT, FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z2 + EXT, M.outerWall);
+    addWallSeg(FLOOR_BOUNDS.x1 - EXT, FLOOR_BOUNDS.z1 - EXT, FLOOR_BOUNDS.x1 - EXT, 10.1, M.outerWall);
+    addWallSeg(-16.8, FLOOR_BOUNDS.z2 + EXT, FLOOR_BOUNDS.x2 + EXT, FLOOR_BOUNDS.z2 + EXT, M.outerWall);
     CORRIDOR_PARTITIONS.forEach((p) => {
       const dp = p.doorCenter ? Math.hypot(p.doorCenter[0] - p.x1, p.doorCenter[1] - p.z1) : null;
       addDoorWall(p.x1, p.z1, p.x2, p.z2, dp, p.doorWidth || 1.5, M.wall);
@@ -385,6 +423,30 @@ export function buildStandaloneHtml(): string {
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
       sp.scale.set(1.55, 1.55, 1); sp.renderOrder = 24;
+      return sp;
+    }
+
+    function makeFireStairsSprite() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.roundRect(24, 14, 208, 174, 26); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(54, 158); ctx.lineTo(54, 136); ctx.lineTo(84, 136); ctx.lineTo(84, 114);
+      ctx.lineTo(114, 114); ctx.lineTo(114, 92); ctx.lineTo(146, 92); ctx.lineTo(146, 70);
+      ctx.lineTo(198, 70); ctx.lineTo(198, 158); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(100, 48, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(96, 62); ctx.lineTo(84, 92); ctx.moveTo(64, 72); ctx.lineTo(94, 72); ctx.lineTo(120, 62);
+      ctx.moveTo(84, 92); ctx.lineTo(66, 118); ctx.moveTo(84, 92); ctx.lineTo(106, 102); ctx.stroke();
+      ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.roundRect(26, 194, 204, 46, 10); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 26px "Noto Sans Thai", sans-serif'; ctx.fillText('บันไดหนีไฟ', 128, 218);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(1.7, 1.7, 1); sp.renderOrder = 24;
       return sp;
     }
 
@@ -500,6 +562,8 @@ export function buildStandaloneHtml(): string {
         for (let i = 0; i < 6; i++) addBox(g, 2.0, 0.18, 0.26, M.steel, 0, 0.09 + i * 0.14, 0.65 - i * 0.22);
         addBox(g, 1.15, 2.02, 0.08, M.red, 0, 1.01, -0.78);
         addBox(g, 0.9, 0.34, 0.1, M.exitGreen, 0, 2.24, -0.82);
+        const stairSp = makeFireStairsSprite();
+        stairSp.position.set(0, 3.65, 0.05); g.add(stairSp);
       }
       return g;
     }

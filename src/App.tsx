@@ -146,10 +146,10 @@ export default function App() {
       )}
 
       {/* Minimal Top-Left Title Badge (Zero viewport occlusion, no backdrop-filter) */}
-      <header className="pointer-events-auto fixed top-4 left-4 z-20 max-w-[min(460px,calc(100vw-32px))] rounded-xl border border-slate-300/90 bg-white/95 px-4 py-2.5 shadow-sm">
-        <div className="flex items-baseline gap-2.5">
-          <h1 className="text-[15px] font-bold tracking-tight text-slate-900 whitespace-nowrap">
-            แผนที่ห้องตรวจโรค 3 มิติ
+      <header className="pointer-events-auto fixed top-4 left-4 z-20 max-w-[min(540px,calc(100vw-32px))] rounded-xl border border-slate-300/90 bg-white/95 px-4 py-2.5 shadow-sm">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 className="text-[15px] font-bold tracking-tight text-slate-900">
+            แผนผังห้องตรวจโรคศัลยกรรมทางเดินปัสสาวะ
           </h1>
           <span className="text-xs font-medium text-slate-500 whitespace-nowrap tabular-nums">
             {ROOMS.length} โซน · Three.js
