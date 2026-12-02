@@ -488,7 +488,7 @@ export function createClinicScene(
         s.closePath();
       } else {
         const c = room.cutout;
-        // Handle top-left cutout (procedure around washing) or bottom-left cutout (nurse_station around head_room)
+        // Handle top-left (procedure), top-right (dining around staff_restroom), or bottom-left (nurse_station)
         if (Math.abs(c.x1 - room.x1) < 0.05 && Math.abs(c.z1 - room.z1) < 0.05) {
           // Top-left cutout
           s.moveTo(c.x2, -room.z1);
@@ -497,6 +497,15 @@ export function createClinicScene(
           s.lineTo(room.x1, -room.z2);
           s.lineTo(room.x1, -c.z2);
           s.lineTo(c.x2, -c.z2);
+          s.closePath();
+        } else if (Math.abs(c.x2 - room.x2) < 0.05 && Math.abs(c.z1 - room.z1) < 0.05) {
+          // Top-right cutout (dining around staff_restroom)
+          s.moveTo(room.x1, -room.z1);
+          s.lineTo(c.x1, -room.z1);
+          s.lineTo(c.x1, -c.z2);
+          s.lineTo(room.x2, -c.z2);
+          s.lineTo(room.x2, -room.z2);
+          s.lineTo(room.x1, -room.z2);
           s.closePath();
         } else {
           // Bottom-left cutout (nurse_station around head_room)
@@ -574,13 +583,22 @@ export function createClinicScene(
         addDoorwayWall(room.x1, room.z2, room.x2, room.z2, southD.pos, southD.width, wallMaterial, room.accentColor);
         addDoorwayWall(room.x2, room.z1, room.x2, room.z2, eastD.pos, eastD.width, wallMaterial, room.accentColor);
         addDoorwayWall(room.x1, room.cutout.z2, room.x1, room.z2, null, 1.1, wallMaterial, room.accentColor);
+      } else if (room.id === 'dining' && room.cutout) {
+        // Dining room doorway wall flush with Exam 6 (z = 7.3, x = 9.6..11.4)
+        const doorSegW = room.cutout.x1 - room.x1;
+        addDoorwayWall(room.x1, room.z1, room.cutout.x1, room.z1, doorSegW / 2, 1.0, wallMaterial, room.accentColor);
+        addDoorwayWall(room.x1, room.z2, room.x2, room.z2, null, 1.1, wallMaterial, room.accentColor);
+        addDoorwayWall(room.x1, room.z1, room.x1, room.z2, null, 1.1, wallMaterial, room.accentColor);
+        addDoorwayWall(room.x2, room.cutout.z2, room.x2, room.z2, null, 1.1, wallMaterial, room.accentColor);
       } else if (room.id === 'nurse_station' && room.cutout) {
-        // Keep north face open for clear-glass เคาเตอร์พยาบาล (ช่อง 1 & ช่อง 2) facing waiting lobby
-        // Keep south walkway open for โต๊ะเคาเตอร์ 13 access and east lower edge open for glass เคาเตอร์ 10
-        addDoorwayWall(room.x2, room.z1, room.x2, -1.0, 2.2, 1.2, wallMaterial, room.accentColor);
-        // West wall above head_room
+        // North face: full-width glass เคาเตอร์พยาบาล (touching west & east walls with zero gap)
+        // East upper wall (z = -4.6..-1.6): staff door beside เคาเตอร์ 10 (as before)
+        addDoorwayWall(room.x2, room.z1, room.x2, -1.6, 1.95, 1.1, wallMaterial, room.accentColor);
+        // Closed south wall from head_room (x = -12.8) straight to เคาเตอร์ 10 (x = -8.2) at z = 2.0
+        addDoorwayWall(room.cutout.x2, room.z2, room.x2, room.z2, null, 1.1, wallMaterial, room.accentColor);
+        // West wall above head_room (staff entrance door)
         const segD = room.cutout.z1 - room.z1;
-        addDoorwayWall(room.x1, room.z1, room.x1, room.cutout.z1, segD * 0.62, 1.2, wallMaterial, room.accentColor);
+        addDoorwayWall(room.x1, room.z1, room.x1, room.cutout.z1, segD * 0.52, 1.1, wallMaterial, room.accentColor);
       } else {
         addDoorwayWall(room.x1, room.z1, room.x2, room.z1, northD.pos, northD.width, wallMaterial, room.accentColor, northD.double);
         addDoorwayWall(room.x1, room.z2, room.x2, room.z2, southD.pos, southD.width, wallMaterial, room.accentColor, southD.double);
@@ -611,7 +629,8 @@ export function createClinicScene(
       room.id === 'changing1' ||
       room.id === 'changing2' ||
       room.id === 'patient_lockers' ||
-      room.id === 'linen_bins'
+      room.id === 'linen_bins' ||
+      room.id === 'trash_bins'
     ) {
       sprite.scale.set(2.1, 0.54, 1);
     } else if (room.id === 'surgery_booking') {

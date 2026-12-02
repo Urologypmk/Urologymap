@@ -525,43 +525,43 @@ export function buildStandaloneHtml(): string {
           addBox(g, 0.1, 0.025, 0.18, M.darkMetal, -0.08, 0.08, bz);
         });
       } else if (id === 'nurse_station') {
-        addBox(g, 6.9, 0.92, 0.84, M.white, 0, 0.46, -3.35);
-        addBox(g, 7.04, 0.08, 0.96, M.green, 0, 0.95, -3.35);
-        [-3.42, 0, 3.42].forEach((px) => addBox(g, 0.06, 1.18, 0.06, M.steel, px, 1.58, -3.71));
-        addBox(g, 6.92, 0.07, 0.07, M.steel, 0, 2.15, -3.71);
-        [-1.71, 1.71].forEach((bx, idx) => {
-          addBox(g, 3.34, 0.84, 0.03, M.clearGlass, bx, 1.7, -3.71);
-          addBox(g, 1.3, 0.3, 0.03, M.clearGlass, bx - 1.02, 1.13, -3.71);
-          addBox(g, 1.3, 0.3, 0.03, M.clearGlass, bx + 1.02, 1.13, -3.71);
+        addBox(g, 8.46, 0.92, 0.84, M.white, 0, 0.46, -2.85);
+        addBox(g, 8.5, 0.08, 0.94, M.green, 0, 0.95, -2.85);
+        [-4.2, 0, 4.2].forEach((px) => addBox(g, 0.06, 1.18, 0.06, M.steel, px, 1.58, -3.25));
+        addBox(g, 8.46, 0.07, 0.07, M.steel, 0, 2.15, -3.25);
+        [-2.1, 2.1].forEach((bx, idx) => {
+          addBox(g, 4.14, 0.84, 0.03, M.clearGlass, bx, 1.7, -3.25);
+          addBox(g, 1.68, 0.3, 0.03, M.clearGlass, bx - 1.22, 1.13, -3.25);
+          addBox(g, 1.68, 0.3, 0.03, M.clearGlass, bx + 1.22, 1.13, -3.25);
           const sign = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.06), makeSignMat(idx === 0 ? 'ช่อง 2' : 'ช่อง 1', idx === 0 ? 'WINDOW 2' : 'WINDOW 1', '#15803d', '#ffffff'));
-          sign.position.set(bx, 2.34, -3.71); g.add(sign);
-          addBox(g, 0.46, 0.3, 0.04, M.screen, bx + 0.55, 1.2, -3.27);
+          sign.position.set(bx, 2.34, -3.25); g.add(sign);
+          addBox(g, 0.46, 0.3, 0.04, M.screen, bx + 0.55, 1.2, -2.79);
         });
       } else if (id === 'side_counter') {
-        addBox(g, 0.84, 0.92, 3.65, M.white, 0, 0.46, 0);
-        addBox(g, 0.94, 0.08, 3.76, M.green, 0, 0.95, 0);
-        [-1.78, 0, 1.78].forEach((pz) => addBox(g, 0.06, 1.18, 0.06, M.steel, 0.36, 1.58, pz));
-        addBox(g, 0.07, 0.07, 3.64, M.steel, 0.36, 2.15, 0);
-        addBox(g, 0.03, 0.84, 3.52, M.clearGlass, 0.36, 1.7, 0);
-        addBox(g, 0.03, 0.3, 1.32, M.clearGlass, 0.36, 1.13, -1.1);
-        addBox(g, 0.03, 0.3, 1.32, M.clearGlass, 0.36, 1.13, 1.1);
+        addBox(g, 0.86, 0.92, 3.52, M.white, 0.04, 0.46, 0);
+        addBox(g, 0.96, 0.08, 3.58, M.green, 0.04, 0.95, 0);
+        [-1.76, 0, 1.76].forEach((pz) => addBox(g, 0.06, 1.18, 0.06, M.steel, 0.44, 1.58, pz));
+        addBox(g, 0.07, 0.07, 3.58, M.steel, 0.44, 2.15, 0);
+        addBox(g, 0.03, 0.84, 3.46, M.clearGlass, 0.44, 1.7, 0);
+        addBox(g, 0.03, 0.3, 1.32, M.clearGlass, 0.44, 1.13, -1.08);
+        addBox(g, 0.03, 0.3, 1.32, M.clearGlass, 0.44, 1.13, 1.08);
         const s10 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.05), makeSignMat('เคาเตอร์ 10', 'COUNTER 10', '#15803d', '#ffffff'));
-        s10.position.set(0.36, 2.34, 0); g.add(s10);
-        addBox(g, 0.04, 0.3, 0.46, M.screen, -0.05, 1.18, 0.35);
+        s10.position.set(0.44, 2.34, 0); g.add(s10);
+        addBox(g, 0.04, 0.3, 0.46, M.screen, -0.02, 1.18, 0.25);
       } else if (id === 'counter13') {
-        addBox(g, 1.45, 0.05, 0.72, M.oak, 0, 0.74, 0.15);
-        addBox(g, 1.4, 0.68, 0.05, M.white, 0, 0.36, -0.18);
-        addBox(g, 0.38, 0.68, 0.62, M.white, 0.5, 0.36, 0.15);
-        addBox(g, 0.44, 0.28, 0.04, M.screen, 0.22, 0.98, 0.05);
-        const s13 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 0.04), makeSignMat('เคาเตอร์ 13', 'DESK 13', '#15803d', '#ffffff'));
-        s13.position.set(-0.35, 0.92, -0.14); g.add(s13);
+        addBox(g, 0.68, 0.05, 1.44, M.oak, 0.18, 0.74, 0);
+        addBox(g, 0.05, 0.68, 1.38, M.white, 0.49, 0.36, 0);
+        addBox(g, 0.6, 0.68, 0.36, M.white, 0.18, 0.36, 0.5);
+        addBox(g, 0.04, 0.28, 0.44, M.screen, 0.26, 0.98, 0.24);
+        const s13 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), makeSignMat('เคาเตอร์ 13', 'DESK 13', '#15803d', '#ffffff'));
+        s13.position.set(0.46, 0.92, -0.34); g.add(s13);
       } else if (id === 'counter12') {
-        addBox(g, 1.5, 0.05, 0.7, M.oak, 0, 0.74, -0.05);
-        addBox(g, 1.44, 0.68, 0.05, M.white, 0, 0.36, -0.36);
-        addBox(g, 0.38, 0.68, 0.6, M.white, 0.52, 0.36, -0.05);
-        addBox(g, 0.44, 0.28, 0.04, M.screen, 0.24, 0.98, -0.14);
-        const s12 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.04), makeSignMat('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff'));
-        s12.position.set(-0.36, 0.92, -0.34); g.add(s12);
+        addBox(g, 0.68, 0.05, 1.44, M.oak, 0.18, 0.74, 0);
+        addBox(g, 0.05, 0.68, 1.38, M.white, 0.49, 0.36, 0);
+        addBox(g, 0.6, 0.68, 0.36, M.white, 0.18, 0.36, 0.5);
+        addBox(g, 0.04, 0.28, 0.44, M.screen, 0.26, 0.98, 0.24);
+        const s12 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), makeSignMat('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff'));
+        s12.position.set(0.46, 0.92, -0.34); g.add(s12);
       } else if (id === 'bp_station') {
         addBox(g, 0.74, 0.05, 2.3, M.oak, 0.88, 0.74, 0.15);
         [-0.45, 0.72].forEach((bz) => {
@@ -575,7 +575,7 @@ export function buildStandaloneHtml(): string {
         sbp.position.set(-0.82, 1.54, -1.35); g.add(sbp);
       } else if (id === 'head_room') {
         addBox(g, 1.4, 0.74, 0.72, M.oak, -0.2, 0.37, -0.2);
-        addBox(g, 1.65, 1.82, 0.48, M.darkWood, -0.6, 0.91, 1.58);
+        addBox(g, 1.65, 1.82, 0.48, M.darkWood, -0.6, 0.91, 1.52);
       } else if (id === 'surgery_booking') {
         addBox(g, 1.15, 0.72, 0.62, M.oak, -1.12, 0.36, -0.15);
         addBox(g, 1.55, 0.88, 0.05, M.porcelain, -0.95, 1.48, -1.82);
@@ -587,14 +587,21 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.46, 0.76, 0.56, M.porcelain, 0.6, 0.38, 1.35);
         addBox(g, 0.72, 0.78, 0.48, M.white, -0.9, 0.39, 0.1);
       } else if (id === 'dining') {
-        addBox(g, 1.55, 0.74, 0.85, M.oak, -0.55, 0.37, 0.1);
-        addBox(g, 1.1, 0.84, 0.56, M.white, 1.15, 0.42, 0.78);
-        addBox(g, 0.68, 1.76, 0.68, M.steel, 2.05, 0.88, 0.62);
+        addBox(g, 1.55, 0.74, 0.85, M.oak, -0.55, 0.37, 0.98);
+        addBox(g, 1.1, 0.84, 0.56, M.white, 1.15, 0.42, 1.68);
+        addBox(g, 0.68, 1.76, 0.68, M.steel, 2.05, 0.88, 1.52);
       } else if (id === 'storage') {
         [[1.6, -0.6], [1.6, 1.8], [-1.6, 0.6]].forEach(([x, z]) => {
           addBox(g, 0.56, 1.85, 2.05, M.darkMetal, x, 0.925, z);
           addBox(g, 0.48, 0.4, 1.8, M.cardboard, x, 0.55, z);
           addBox(g, 0.48, 0.4, 1.8, M.blue, x, 1.15, z);
+        });
+      } else if (id === 'trash_bins') {
+        const cols = [M.green, M.yellow, M.blue, M.red];
+        [-0.78, -0.26, 0.26, 0.78].forEach((bz, idx) => {
+          addBox(g, 0.36, 0.64, 0.36, cols[idx], -0.15, 0.33, bz);
+          addBox(g, 0.39, 0.14, 0.39, cols[idx], -0.15, 0.72, bz);
+          addBox(g, 0.02, 0.22, 0.24, M.porcelain, 0.035, 0.42, bz);
         });
       } else if (id === 'waiting') {
         [-1.2, 0.55].forEach((z) => [-1.9, 1.8].forEach((x) => {
@@ -628,6 +635,8 @@ export function buildStandaloneHtml(): string {
         s.moveTo(r.x1, -r.z1); s.lineTo(r.x2, -r.z1); s.lineTo(r.x2, -r.z2); s.lineTo(r.x1, -r.z2);
       } else if (Math.abs(r.cutout.x1 - r.x1) < 0.05 && Math.abs(r.cutout.z1 - r.z1) < 0.05) {
         s.moveTo(r.cutout.x2, -r.z1); s.lineTo(r.x2, -r.z1); s.lineTo(r.x2, -r.z2); s.lineTo(r.x1, -r.z2); s.lineTo(r.x1, -r.cutout.z2); s.lineTo(r.cutout.x2, -r.cutout.z2);
+      } else if (Math.abs(r.cutout.x2 - r.x2) < 0.05 && Math.abs(r.cutout.z1 - r.z1) < 0.05) {
+        s.moveTo(r.x1, -r.z1); s.lineTo(r.cutout.x1, -r.z1); s.lineTo(r.cutout.x1, -r.cutout.z2); s.lineTo(r.x2, -r.cutout.z2); s.lineTo(r.x2, -r.z2); s.lineTo(r.x1, -r.z2);
       } else {
         s.moveTo(r.x1, -r.z1); s.lineTo(r.x2, -r.z1); s.lineTo(r.x2, -r.z2); s.lineTo(r.cutout.x2, -r.z2); s.lineTo(r.cutout.x2, -r.cutout.z1); s.lineTo(r.x1, -r.cutout.z1);
       }
@@ -655,9 +664,15 @@ export function buildStandaloneHtml(): string {
           addDoorWall(r.x1, r.z2, r.x2, r.z2, dp('south', w).pos, dp('south', w).w, M.wall, r.accentColor);
           addDoorWall(r.x2, r.z1, r.x2, r.z2, null, 1.1, M.wall, r.accentColor);
           addDoorWall(r.x1, r.cutout.z2, r.x1, r.z2, null, 1.1, M.wall, r.accentColor);
+        } else if (r.id === 'dining' && r.cutout) {
+          addDoorWall(r.x1, r.z1, r.cutout.x1, r.z1, (r.cutout.x1 - r.x1) / 2, 1.0, M.wall, r.accentColor);
+          addDoorWall(r.x1, r.z2, r.x2, r.z2, null, 1.1, M.wall, r.accentColor);
+          addDoorWall(r.x1, r.z1, r.x1, r.z2, null, 1.1, M.wall, r.accentColor);
+          addDoorWall(r.x2, r.cutout.z2, r.x2, r.z2, null, 1.1, M.wall, r.accentColor);
         } else if (r.id === 'nurse_station' && r.cutout) {
-          addDoorWall(r.x2, r.z1, r.x2, -1.0, 2.2, 1.2, M.wall, r.accentColor);
-          addDoorWall(r.x1, r.z1, r.x1, r.cutout.z1, (r.cutout.z1 - r.z1) * 0.62, 1.2, M.wall, r.accentColor);
+          addDoorWall(r.x2, r.z1, r.x2, -1.6, 1.95, 1.1, M.wall, r.accentColor);
+          addDoorWall(r.cutout.x2, r.z2, r.x2, r.z2, null, 1.1, M.wall, r.accentColor);
+          addDoorWall(r.x1, r.z1, r.x1, r.cutout.z1, (r.cutout.z1 - r.z1) * 0.52, 1.1, M.wall, r.accentColor);
         } else {
           addDoorWall(r.x1, r.z1, r.x2, r.z1, dp('north', w).pos, dp('north', w).w, M.wall, r.accentColor);
           addDoorWall(r.x1, r.z2, r.x2, r.z2, dp('south', w).pos, dp('south', w).w, M.wall, r.accentColor);
@@ -668,19 +683,19 @@ export function buildStandaloneHtml(): string {
       scene.add(populateInterior(r.id, cx, cz));
       const [lx, lz] = r.labelPos || [cx, cz];
       const sp = makeLabel(r.nameTh, r.accentColor);
-      if (r.id === 'changing1' || r.id === 'changing2' || r.id === 'patient_lockers' || r.id === 'linen_bins') sp.scale.set(2.1, 0.54, 1);
+      if (r.id === 'changing1' || r.id === 'changing2' || r.id === 'patient_lockers' || r.id === 'linen_bins' || r.id === 'trash_bins') sp.scale.set(2.1, 0.54, 1);
       sp.position.set(lx, 3.05, lz);
       labelsGroup.add(sp);
     });
 
     // Corridor waiting chairs: 2 rows front of Counter 10, Exam 1-2, back-to-back Exam 3-6, front of Exam 9-7, Door 2 top wall row
     [-6.65, -5.45].forEach((bx) => {
-      [-0.05, 2.05].forEach((bz) => {
+      [-0.75, 1.25].forEach((bz) => {
         const b = makeBench(3); b.position.set(bx, 0, bz); b.rotation.y = -Math.PI / 2; scene.add(b);
       });
     });
     [-15.45, -11.05].forEach((bx) => {
-      const b12 = makeBench(3); b12.position.set(bx, 0, 6.95); b12.rotation.y = Math.PI; scene.add(b12);
+      const b12 = makeBench(3); b12.position.set(bx, 0, 5.35); b12.rotation.y = Math.PI; scene.add(b12);
     });
     [-4.2, -0.9, 2.4, 5.7].forEach((bx) => {
       const bn = makeBench(4); bn.position.set(bx, 0, 4.21); bn.rotation.y = Math.PI; scene.add(bn);
@@ -714,7 +729,7 @@ export function buildStandaloneHtml(): string {
     const exitRightMat = makeFireExitMat('right');
     [
       [-17.9, 6.2, Math.PI / 2],
-      [-11.6, 4.45, 0],
+      [-12.2, 3.85, 0],
       [1.2, 4.45, 0],
       [12.6, 2.9, 0],
       [5.6, -3.45, 0],

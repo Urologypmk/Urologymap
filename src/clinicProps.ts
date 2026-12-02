@@ -975,7 +975,7 @@ export function populateRoomInterior(
       sink.position.set(-1.3, 0, 1.55);
       sink.rotation.y = Math.PI;
     } else {
-      sink.position.set(-1.2 * flip, 0, 1.72);
+      sink.position.set(-1.2 * flip, 0, num === 1 || num === 2 ? 2.45 : 1.72);
       sink.rotation.y = Math.PI;
     }
     g.add(sink);
@@ -1217,32 +1217,31 @@ export function populateRoomInterior(
     return g;
   }
 
-  // 6. เคาเตอร์พยาบาล (Clear Glass Partition with 2 Service Channels: ช่อง 1 left, ช่อง 2 right)
+  // 6. เคาเตอร์พยาบาล (Clear Glass Partition wall-to-wall with zero gap: ช่อง 2 west, ช่อง 1 east)
   if (roomId === 'nurse_station') {
     const counter = new THREE.Group();
-    counter.position.set(0, 0, -3.35);
+    counter.position.set(0, 0, -2.85);
 
-    // Lower white cabinet & signature medical lime-green counter top
-    addShadowed(counter, new THREE.BoxGeometry(6.9, 0.92, 0.84), p.whiteCabinet, 0, 0.46, 0);
-    addShadowed(counter, new THREE.BoxGeometry(7.04, 0.08, 0.96), p.nurseGreen, 0, 0.95, 0);
-    addShadowed(counter, new THREE.BoxGeometry(6.96, 0.16, 0.04), p.nurseGreen, 0, 0.72, -0.43);
+    // Lower white cabinet & signature medical lime-green counter top spanning full 8.46m wall-to-wall
+    addShadowed(counter, new THREE.BoxGeometry(8.46, 0.92, 0.84), p.whiteCabinet, 0, 0.46, 0);
+    addShadowed(counter, new THREE.BoxGeometry(8.5, 0.08, 0.94), p.nurseGreen, 0, 0.95, 0);
+    addShadowed(counter, new THREE.BoxGeometry(8.46, 0.16, 0.04), p.nurseGreen, 0, 0.72, -0.43);
 
-    // Clear glass partition wall above counter (2 distinct service bays: left = ช่อง 1, right = ช่อง 2)
-    // Aluminum frame posts (left, center divider, right) and top transom bar
-    [-3.42, 0, 3.42].forEach((px) => {
-      addShadowed(counter, new THREE.BoxGeometry(0.06, 1.18, 0.06), p.brushedSteel, px, 1.58, -0.36);
+    // Clear glass partition wall flush with west & east walls (posts at -4.2, 0, +4.2)
+    [-4.2, 0, 4.2].forEach((px) => {
+      addShadowed(counter, new THREE.BoxGeometry(0.06, 1.18, 0.06), p.brushedSteel, px, 1.58, -0.4);
     });
-    addShadowed(counter, new THREE.BoxGeometry(6.92, 0.07, 0.07), p.brushedSteel, 0, 2.15, -0.36);
+    addShadowed(counter, new THREE.BoxGeometry(8.46, 0.07, 0.07), p.brushedSteel, 0, 2.15, -0.4);
 
-    // Clear glass panes for ช่อง 1 (left) and ช่อง 2 (right), with pass-through slot at bottom center of each bay
-    [-1.71, 1.71].forEach((bayX, idx) => {
+    // Clear glass panes for ช่อง 2 (west) and ช่อง 1 (east), meeting side walls with zero walk-through gap
+    [-2.1, 2.1].forEach((bayX, idx) => {
       // Upper clear glass pane above pass-through opening
-      addShadowed(counter, new THREE.BoxGeometry(3.34, 0.84, 0.03), p.glassPanel, bayX, 1.7, -0.36, 0, false);
-      // Side clear glass strips framing the central pass-through slot (0.7m wide x 0.28m tall slot)
-      addShadowed(counter, new THREE.BoxGeometry(1.3, 0.3, 0.03), p.glassPanel, bayX - 1.02, 1.13, -0.36, 0, false);
-      addShadowed(counter, new THREE.BoxGeometry(1.3, 0.3, 0.03), p.glassPanel, bayX + 1.02, 1.13, -0.36, 0, false);
+      addShadowed(counter, new THREE.BoxGeometry(4.14, 0.84, 0.03), p.glassPanel, bayX, 1.7, -0.4, 0, false);
+      // Side clear glass strips framing the central pass-through slot
+      addShadowed(counter, new THREE.BoxGeometry(1.68, 0.3, 0.03), p.glassPanel, bayX - 1.22, 1.13, -0.4, 0, false);
+      addShadowed(counter, new THREE.BoxGeometry(1.68, 0.3, 0.03), p.glassPanel, bayX + 1.22, 1.13, -0.4, 0, false);
       // Stainless slot sill trim
-      addShadowed(counter, new THREE.BoxGeometry(0.76, 0.02, 0.12), p.chrome, bayX, 1.0, -0.36, 0, false);
+      addShadowed(counter, new THREE.BoxGeometry(0.76, 0.02, 0.12), p.chrome, bayX, 1.0, -0.4, 0, false);
 
       // Overhead double-sided channel number sign: ช่อง 2 (west/-X) and ช่อง 1 (east/+X)
       const labelNum = idx === 0 ? 'ช่อง 2' : 'ช่อง 1';
@@ -1258,18 +1257,18 @@ export function populateRoomInterior(
       });
       p.disposables.push(chMat);
       const signBox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.06), chMat);
-      signBox.position.set(bayX, 2.34, -0.36);
+      signBox.position.set(bayX, 2.34, -0.4);
       counter.add(signBox);
 
       // Nurse computer workstation & ergonomic swivel chair behind each window
-      addShadowed(counter, new THREE.BoxGeometry(0.48, 0.32, 0.03), p.matteDarkMetal, bayX + 0.55, 1.2, 0.08);
+      addShadowed(counter, new THREE.BoxGeometry(0.48, 0.32, 0.03), p.matteDarkMetal, bayX + 0.55, 1.2, 0.06);
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.28), p.screenEhr);
-      scr.position.set(bayX + 0.55, 1.2, 0.098);
+      scr.position.set(bayX + 0.55, 1.2, 0.078);
       counter.add(scr);
-      addShadowed(counter, new THREE.BoxGeometry(0.36, 0.018, 0.13), p.matteDarkMetal, bayX + 0.5, 1.0, 0.28, 0, false);
+      addShadowed(counter, new THREE.BoxGeometry(0.36, 0.018, 0.13), p.matteDarkMetal, bayX + 0.5, 1.0, 0.26, 0, false);
 
       const chair = createSwivelChair(p, p.nurseGreen);
-      chair.position.set(bayX, 0, 0.96);
+      chair.position.set(bayX, 0, 0.94);
       chair.rotation.y = Math.PI;
       counter.add(chair);
     });
@@ -1278,23 +1277,23 @@ export function populateRoomInterior(
     return g;
   }
 
-  // 7. เคาเตอร์ 10 (Vertical Right Glass Counter inside Nurse Station)
+  // 7. เคาเตอร์ 10 (Vertical Right Glass Counter flush wall-to-wall z=-1.6..2.0 with zero gap)
   if (roomId === 'side_counter') {
-    // Counter base & medical green top
-    addShadowed(g, new THREE.BoxGeometry(0.84, 0.92, 3.65), p.whiteCabinet, 0, 0.46, 0);
-    addShadowed(g, new THREE.BoxGeometry(0.94, 0.08, 3.76), p.nurseGreen, 0, 0.95, 0);
-    addShadowed(g, new THREE.BoxGeometry(0.04, 0.16, 3.68), p.nurseGreen, 0.43, 0.72, 0);
+    // Counter base & medical green top spanning full 3.52m from north wall (-1.6) to closed south wall (2.0)
+    addShadowed(g, new THREE.BoxGeometry(0.86, 0.92, 3.52), p.whiteCabinet, 0.04, 0.46, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.96, 0.08, 3.58), p.nurseGreen, 0.04, 0.95, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.04, 0.16, 3.52), p.nurseGreen, 0.47, 0.72, 0);
 
-    // Clear glass partition along the east service face (facing corridor)
-    [-1.78, 0, 1.78].forEach((pz) => {
-      addShadowed(g, new THREE.BoxGeometry(0.06, 1.18, 0.06), p.brushedSteel, 0.36, 1.58, pz);
+    // Clear glass partition flush with east wall line (local x = +0.44 -> world x = -8.26)
+    [-1.76, 0, 1.76].forEach((pz) => {
+      addShadowed(g, new THREE.BoxGeometry(0.06, 1.18, 0.06), p.brushedSteel, 0.44, 1.58, pz);
     });
-    addShadowed(g, new THREE.BoxGeometry(0.07, 0.07, 3.64), p.brushedSteel, 0.36, 2.15, 0);
-    // Upper clear glass panes
-    addShadowed(g, new THREE.BoxGeometry(0.03, 0.84, 3.52), p.glassPanel, 0.36, 1.7, 0, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.07, 0.07, 3.58), p.brushedSteel, 0.44, 2.15, 0);
+    // Upper clear glass panes wall-to-wall
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.84, 3.46), p.glassPanel, 0.44, 1.7, 0, 0, false);
     // Lower side glass strips leaving pass-through window in center
-    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 1.32), p.glassPanel, 0.36, 1.13, -1.1, 0, false);
-    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 1.32), p.glassPanel, 0.36, 1.13, 1.1, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 1.32), p.glassPanel, 0.44, 1.13, -1.08, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 1.32), p.glassPanel, 0.44, 1.13, 1.08, 0, false);
 
     // Overhead Counter 10 sign
     const c10Tex = createSignTexture('เคาเตอร์ 10', 'COUNTER 10', '#15803d', '#ffffff', maxAniso);
@@ -1308,86 +1307,84 @@ export function populateRoomInterior(
     });
     p.disposables.push(c10Mat);
     const c10Sign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.05), c10Mat);
-    c10Sign.position.set(0.36, 2.34, 0);
+    c10Sign.position.set(0.44, 2.34, 0);
     g.add(c10Sign);
 
     // Computer workstation & staff swivel chair behind Counter 10
-    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 0.46), p.matteDarkMetal, -0.05, 1.18, 0.35);
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 0.46), p.matteDarkMetal, -0.02, 1.18, 0.25);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), p.screenEhr);
-    scr.position.set(-0.07, 1.18, 0.35);
+    scr.position.set(-0.04, 1.18, 0.25);
     scr.rotation.y = -Math.PI / 2;
     g.add(scr);
     const stool = createSwivelChair(p, p.nurseGreen);
-    stool.position.set(-0.78, 0, 0.35);
+    stool.position.set(-0.78, 0, 0.25);
     stool.rotation.y = Math.PI / 2;
     g.add(stool);
     return g;
   }
 
-  // 7b. โต๊ะเคาเตอร์ 13 (Walkway Desk immediately to the left of เคาเตอร์ 10)
+  // 7b. โต๊ะเคาเตอร์ 13 (Walkway Desk beside เคาเตอร์ 10, facing East +X matching โต๊ะเคาเตอร์ 12)
   if (roomId === 'counter13') {
-    // Desk body with warm oak worktop & white modesty front
-    addShadowed(g, new THREE.BoxGeometry(1.45, 0.05, 0.72), p.warmOak, 0, 0.74, 0.15);
-    addShadowed(g, new THREE.BoxGeometry(1.4, 0.68, 0.05), p.whiteCabinet, 0, 0.36, -0.18);
-    addShadowed(g, new THREE.BoxGeometry(0.38, 0.68, 0.62), p.whiteCabinet, 0.5, 0.36, 0.15);
-    addShadowed(g, new THREE.BoxGeometry(0.05, 0.72, 0.62), p.brushedSteel, -0.68, 0.36, 0.15);
+    // Desk body running North-South, facing East (+X) identically to Counter 12
+    addShadowed(g, new THREE.BoxGeometry(0.68, 0.05, 1.44), p.warmOak, 0.18, 0.74, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.05, 0.68, 1.38), p.whiteCabinet, 0.49, 0.36, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.6, 0.68, 0.36), p.whiteCabinet, 0.18, 0.36, 0.5);
+    addShadowed(g, new THREE.BoxGeometry(0.6, 0.72, 0.05), p.brushedSteel, 0.18, 0.36, -0.68);
 
-    // Desktop monitor & document tray
-    addShadowed(g, new THREE.BoxGeometry(0.44, 0.28, 0.03), p.matteDarkMetal, 0.22, 0.98, 0.05);
+    // Desktop monitor facing staff (-X) & document tray
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.28, 0.44), p.matteDarkMetal, 0.26, 0.98, 0.24);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.24), p.screenEhr);
-    scr.position.set(0.22, 0.98, 0.068);
+    scr.position.set(0.242, 0.98, 0.24);
+    scr.rotation.y = -Math.PI / 2;
     g.add(scr);
-    addShadowed(g, new THREE.BoxGeometry(0.26, 0.04, 0.32), p.medicalBlue, -0.35, 0.78, 0.12, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.3, 0.04, 0.26), p.medicalBlue, 0.18, 0.78, -0.34, 0, false);
 
-    // Counter 13 tabletop placard sign
+    // Counter 13 tabletop placard sign facing East corridor (+X)
     const c13Tex = createSignTexture('เคาเตอร์ 13', 'DESK 13', '#15803d', '#ffffff', maxAniso);
     p.disposables.push(c13Tex);
     const c13Mat = new THREE.MeshStandardMaterial({ map: c13Tex, roughness: 0.35 });
     p.disposables.push(c13Mat);
-    const signStand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 0.04), c13Mat);
-    signStand.position.set(-0.35, 0.92, -0.14);
+    const signStand = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), c13Mat);
+    signStand.position.set(0.46, 0.92, -0.34);
     g.add(signStand);
 
-    // Staff chair behind desk & patient visitor chair on walkway side
+    // Staff swivel chair behind desk facing East (+X)
     const staffChair = createSwivelChair(p, p.nurseGreen);
-    staffChair.position.set(0, 0, 0.72);
-    staffChair.rotation.y = Math.PI;
+    staffChair.position.set(-0.42, 0, -0.05);
+    staffChair.rotation.y = Math.PI / 2;
     g.add(staffChair);
-
-    const visitorChair = createVisitorChair(p, p.medicalBlue);
-    visitorChair.position.set(-0.15, 0, -0.68);
-    g.add(visitorChair);
     return g;
   }
 
-  // 7c. โต๊ะเคาเตอร์ 12 (Walkway Desk in front of ห้องตรวจ 2 & ห้องตรวจ 3)
+  // 7c. โต๊ะเคาเตอร์ 12 (Backed against Exam 2 east wall x=-8.0, flush at z=5.7, facing East +X)
   if (roomId === 'counter12') {
-    // Desk body facing North (-Z) into the main corridor, backed near Exam 2-3 wall
-    addShadowed(g, new THREE.BoxGeometry(1.5, 0.05, 0.7), p.warmOak, 0, 0.74, -0.05);
-    addShadowed(g, new THREE.BoxGeometry(1.44, 0.68, 0.05), p.whiteCabinet, 0, 0.36, -0.36);
-    addShadowed(g, new THREE.BoxGeometry(0.38, 0.68, 0.6), p.whiteCabinet, 0.52, 0.36, -0.05);
-    addShadowed(g, new THREE.BoxGeometry(0.05, 0.72, 0.6), p.brushedSteel, -0.7, 0.36, -0.05);
+    // Desk body running North-South, backed against Exam 2 east wall (-X), facing East (+X) into corridor
+    addShadowed(g, new THREE.BoxGeometry(0.68, 0.05, 1.44), p.warmOak, 0.18, 0.74, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.05, 0.68, 1.38), p.whiteCabinet, 0.49, 0.36, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.6, 0.68, 0.36), p.whiteCabinet, 0.18, 0.36, 0.5);
+    addShadowed(g, new THREE.BoxGeometry(0.6, 0.72, 0.05), p.brushedSteel, 0.18, 0.36, -0.68);
 
-    // Desktop monitor & document tray
-    addShadowed(g, new THREE.BoxGeometry(0.44, 0.28, 0.03), p.matteDarkMetal, 0.24, 0.98, -0.14);
+    // Desktop monitor facing staff (-X) & document tray
+    addShadowed(g, new THREE.BoxGeometry(0.03, 0.28, 0.44), p.matteDarkMetal, 0.26, 0.98, 0.24);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.24), p.screenEhr);
-    scr.position.set(0.24, 0.98, -0.122);
+    scr.position.set(0.242, 0.98, 0.24);
+    scr.rotation.y = -Math.PI / 2;
     g.add(scr);
-    addShadowed(g, new THREE.BoxGeometry(0.26, 0.04, 0.32), p.medicalBlue, -0.36, 0.78, -0.05, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.3, 0.04, 0.26), p.medicalBlue, 0.18, 0.78, -0.34, 0, false);
 
-    // Counter 12 tabletop placard sign facing corridor
+    // Counter 12 tabletop placard sign facing East corridor (+X)
     const c12Tex = createSignTexture('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff', maxAniso);
     p.disposables.push(c12Tex);
     const c12Mat = new THREE.MeshStandardMaterial({ map: c12Tex, roughness: 0.35 });
     p.disposables.push(c12Mat);
-    const signStand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.04), c12Mat);
-    signStand.position.set(-0.36, 0.92, -0.34);
+    const signStand = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), c12Mat);
+    signStand.position.set(0.46, 0.92, -0.34);
     g.add(signStand);
 
-    // Staff swivel chair behind desk (south side near Exam 2-3 wall)
+    // Staff swivel chair behind desk (against Exam 2 east wall, facing East +X)
     const staffChair = createSwivelChair(p, p.nurseGreen);
-    staffChair.position.set(0, 0, 0.52);
-    staffChair.rotation.y = Math.PI;
+    staffChair.position.set(-0.42, 0, -0.05);
+    staffChair.rotation.y = Math.PI / 2;
     g.add(staffChair);
     return g;
   }
@@ -1399,10 +1396,10 @@ export function populateRoomInterior(
     desk.rotation.y = Math.PI;
     g.add(desk);
     // Tall bookshelf / filing cabinet against south wall
-    addShadowed(g, new THREE.BoxGeometry(1.7, 1.85, 0.48), p.darkWood, -0.6, 0.925, 1.58);
-    addShadowed(g, new THREE.BoxGeometry(1.5, 1.0, 0.04), p.glassPanel, -0.6, 1.25, 1.33, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(1.7, 1.85, 0.48), p.darkWood, -0.6, 0.925, 1.52);
+    addShadowed(g, new THREE.BoxGeometry(1.5, 1.0, 0.04), p.glassPanel, -0.6, 1.25, 1.27, 0, false);
     const plant = createPottedPlant(p);
-    plant.position.set(1.25, 0, 1.35);
+    plant.position.set(1.25, 0, 1.3);
     g.add(plant);
     return g;
   }
@@ -1473,21 +1470,21 @@ export function populateRoomInterior(
     return g;
   }
 
-  // 12. ห้องอาหาร (Staff Dining & Pantry)
+  // 12. ห้องอาหาร (Staff Dining & Pantry — L-shaped, main dining bay at local z = -0.3..+2.1)
   if (roomId === 'dining') {
-    // Dining table + 4 chairs on left/center
-    addShadowed(g, new THREE.BoxGeometry(1.55, 0.05, 0.85), p.warmOak, -0.55, 0.74, 0.1);
+    // Dining table + 4 chairs inside wide lower dining area (world z = 9.1..11.5)
+    addShadowed(g, new THREE.BoxGeometry(1.55, 0.05, 0.85), p.warmOak, -0.55, 0.74, 0.98);
     [
-      [-1.22, -0.25],
-      [0.12, -0.25],
-      [-1.22, 0.45],
-      [0.12, 0.45],
+      [-1.22, 0.63],
+      [0.12, 0.63],
+      [-1.22, 1.33],
+      [0.12, 1.33],
     ].forEach(([lx, lz]) => addShadowed(g, new THREE.CylinderGeometry(0.025, 0.025, 0.72, 8), p.matteDarkMetal, lx, 0.36, lz));
     [
-      [-0.95, -0.58, 0],
-      [-0.15, -0.58, 0],
-      [-0.95, 0.78, Math.PI],
-      [-0.15, 0.78, Math.PI],
+      [-0.95, 0.3, 0],
+      [-0.15, 0.3, 0],
+      [-0.95, 1.66, Math.PI],
+      [-0.15, 1.66, Math.PI],
     ].forEach(([x, z, r]) => {
       const c = createVisitorChair(p, p.darkWood);
       c.position.set(x, 0, z);
@@ -1495,9 +1492,9 @@ export function populateRoomInterior(
       g.add(c);
     });
     // Pantry counter + microwave + stainless refrigerator on right
-    addShadowed(g, new THREE.BoxGeometry(1.1, 0.84, 0.56), p.whiteCabinet, 1.15, 0.42, 0.78);
-    addShadowed(g, new THREE.BoxGeometry(0.46, 0.28, 0.34), p.matteDarkMetal, 1.05, 0.98, 0.78);
-    addShadowed(g, new THREE.BoxGeometry(0.68, 1.76, 0.68), p.brushedSteel, 2.05, 0.88, 0.62);
+    addShadowed(g, new THREE.BoxGeometry(1.1, 0.84, 0.56), p.whiteCabinet, 1.15, 0.42, 1.68);
+    addShadowed(g, new THREE.BoxGeometry(0.46, 0.28, 0.34), p.matteDarkMetal, 1.05, 0.98, 1.68);
+    addShadowed(g, new THREE.BoxGeometry(0.68, 1.76, 0.68), p.brushedSteel, 2.05, 0.88, 1.52);
     return g;
   }
 
@@ -1601,6 +1598,25 @@ export function populateRoomInterior(
     return g;
   }
 
+  // 13c. ถังขยะแยกประเภท 4 ถัง (4 Color-Coded Hospital Waste Bins along west wall in front of Elevator)
+  if (roomId === 'trash_bins') {
+    const binColors = [p.nurseGreen, p.safetyYellow, p.medicalBlue, p.fireRed];
+    [-0.78, -0.26, 0.26, 0.78].forEach((bz, idx) => {
+      const bin = new THREE.Group();
+      bin.position.set(-0.15, 0, bz);
+      // Colored waste bin body
+      addShadowed(bin, new THREE.BoxGeometry(0.36, 0.64, 0.36), binColors[idx], 0, 0.33, 0);
+      // Sloped swing-top lid cap
+      addShadowed(bin, new THREE.BoxGeometry(0.39, 0.14, 0.39), binColors[idx], 0, 0.72, 0);
+      addShadowed(bin, new THREE.BoxGeometry(0.05, 0.12, 0.26), p.matteDarkMetal, 0.19, 0.72, 0, 0, false);
+      // White sorting symbol label on corridor face (+X) & foot pedal
+      addShadowed(bin, new THREE.BoxGeometry(0.02, 0.22, 0.24), p.porcelain, 0.185, 0.42, 0, 0, false);
+      addShadowed(bin, new THREE.BoxGeometry(0.09, 0.025, 0.16), p.matteDarkMetal, 0.21, 0.04, 0);
+      g.add(bin);
+    });
+    return g;
+  }
+
   // 14. พื้นที่หน้าห้องตรวจโรค (Waiting Lobby)
   if (roomId === 'waiting') {
     // 2 rows of 4-seat hospital waiting benches across the waiting lobby
@@ -1619,9 +1635,9 @@ export function populateRoomInterior(
     g.add(tvScr);
     addShadowed(g, new THREE.BoxGeometry(1.6, 1.0, 0.06), p.matteDarkMetal, 0.0, 1.9, -2.29);
 
-    // Potted plant near left waiting area
+    // Potted plant near lower-left waiting area (clear of elevator trash bins)
     const p1 = createPottedPlant(p);
-    p1.position.set(-4.5, 0, -1.8);
+    p1.position.set(-4.1, 0, 1.85);
     g.add(p1);
     return g;
   }
@@ -1683,7 +1699,7 @@ export function createCorridorFurnishings(
 
   // 1. Waiting chairs directly in front of เคาเตอร์ 10 (2 rows facing -X toward Counter 10)
   [-6.65, -5.45].forEach((bx) => {
-    [-0.05, 2.05].forEach((bz) => {
+    [-0.75, 1.25].forEach((bz) => {
       const bench = createWaitingBench(p, 3, p.medicalTeal);
       bench.position.set(bx, 0, bz);
       bench.rotation.y = -Math.PI / 2;
@@ -1692,10 +1708,10 @@ export function createCorridorFurnishings(
   });
 
   // 2a. Wall-backed waiting chairs directly in front of ห้องตรวจ 1 and ห้องตรวจ 2 (matching ห้องตรวจ 8–9 style)
-  // Backrests against north wall of Exam 1–2 (z = 7.3), facing -Z into corridor, clear of room doors
+  // Backrests against north wall of Exam 1–2 (moved forward to z = 5.7), facing -Z into corridor, clear of room doors
   [-15.45, -11.05].forEach((bx) => {
     const bench = createWaitingBench(p, 3, p.medicalTeal);
-    bench.position.set(bx, 0, 6.95);
+    bench.position.set(bx, 0, 5.35);
     bench.rotation.y = Math.PI;
     furnitureGroup.add(bench);
   });
@@ -1806,7 +1822,7 @@ export function createCorridorFurnishings(
     // Far-left vertical corridor -> points South (+Z) straight into บันไดหนีไฟ
     [-17.9, 6.2, Math.PI / 2],
     // Lower-left horizontal corridor -> points West (-X) to far-left corridor -> บันไดหนีไฟ
-    [-11.6, 4.45, 0],
+    [-12.2, 3.85, 0],
     // Lower-center horizontal corridor -> points West (-X) toward บันไดหนีไฟ
     [1.2, 4.45, 0],
     // Lower-right horizontal corridor -> points West (-X) toward บันไดหนีไฟ
