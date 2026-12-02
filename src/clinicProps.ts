@@ -99,6 +99,36 @@ export function createCorridorFloorTexture(maxAniso: number): THREE.CanvasTextur
   );
 }
 
+/** Two-tone pastel green hospital wall texture (very pale pastel upper half + calm sage-pastel lower half) */
+export function createTwoToneWallTexture(
+  maxAniso: number,
+  isOuter = false,
+): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 256, maxAniso, (ctx, w, h) => {
+    const upperColor = isOuter ? '#d8e7dc' : '#e3efe6'; // Very pale pastel green upper half
+    const trimColor = isOuter ? '#b9d1c0' : '#c7dccd';  // Subtle horizontal chair-rail divider
+    const lowerColor = isOuter ? '#8cb79b' : '#9ec5ab'; // Soft contrasting pastel sage lower half
+    const baseColor = isOuter ? '#719b80' : '#80a98e';  // Architectural baseboard strip
+
+    const splitY = Math.round(h * 0.52);
+    // Top half (Canvas y = 0..splitY maps to 3D wall top)
+    ctx.fillStyle = upperColor;
+    ctx.fillRect(0, 0, w, splitY);
+
+    // Subtle chair-rail divider molding
+    ctx.fillStyle = trimColor;
+    ctx.fillRect(0, splitY, w, 8);
+
+    // Bottom half (Canvas y = splitY..h maps to 3D wall bottom)
+    ctx.fillStyle = lowerColor;
+    ctx.fillRect(0, splitY + 8, w, h - splitY - 8);
+
+    // Subtle baseboard at floor line
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, h - 14, w, 14);
+  });
+}
+
 export function createSignTexture(
   textTop: string,
   textBottom: string,
@@ -916,8 +946,8 @@ export function populateRoomInterior(
   // 1. Standard Examination Rooms (1-9)
   if (roomId.startsWith('exam')) {
     const num = Number(roomId.replace('exam', ''));
-    const isTopRow = num >= 7; // exam 7, 8, 9 have north & south doors
-    const flip = num % 2 === 0 ? -1 : 1;
+    const isTopRow = num >= 7; // exam 7, 8, 9 middle row
+    const flip = num === 3 ? -1 : num % 2 === 0 ? -1 : 1;
 
     // Doctor desk + chairs
     const desk = createDoctorDesk(p, num === 4 ? p.screenEcg : p.screenEhr);
@@ -1103,6 +1133,90 @@ export function populateRoomInterior(
     return g;
   }
 
+  // 5b. ห้องเปลี่ยนชุดผู้ป่วย 1 & 2 (Compact Patient Changing Booths facing West toward corridor)
+  if (roomId === 'changing1' || roomId === 'changing2') {
+    // Compact wooden changing bench against east back wall
+    addShadowed(g, new THREE.BoxGeometry(0.34, 0.05, 0.86), p.warmOak, 0.4, 0.44, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.3, 0.42, 0.05), p.matteDarkMetal, 0.4, 0.21, -0.34);
+    addShadowed(g, new THREE.BoxGeometry(0.3, 0.42, 0.05), p.matteDarkMetal, 0.4, 0.21, 0.34);
+    // Full-length changing mirror on north wall
+    addShadowed(g, new THREE.BoxGeometry(0.54, 1.48, 0.04), p.chrome, 0.04, 1.12, -0.6);
+    // Clothes hook rail + hanging patient gown on south wall
+    addShadowed(g, new THREE.BoxGeometry(0.48, 0.08, 0.04), p.brushedSteel, 0.08, 1.56, 0.59);
+    addShadowed(g, new THREE.BoxGeometry(0.32, 0.72, 0.06), p.medicalTeal, 0.08, 1.16, 0.54);
+    return g;
+  }
+
+  // 5c. ตู้ล็อกเกอร์เก็บของผู้ป่วย 5 ชั้น 5 แถว (25 Compartments facing West)
+  if (roomId === 'patient_lockers') {
+    // Plinth base & main locker cabinet body backed against east outer wall (local x = +0.16)
+    addShadowed(g, new THREE.BoxGeometry(0.52, 0.08, 2.02), p.matteDarkMetal, 0.16, 0.04, 0);
+    addShadowed(g, new THREE.BoxGeometry(0.5, 1.84, 1.98), p.matteDarkMetal, 0.16, 1.0, 0);
+    // Top cap trim
+    addShadowed(g, new THREE.BoxGeometry(0.54, 0.04, 2.02), p.brushedSteel, 0.16, 1.94, 0);
+
+    // 5 columns (along Z) × 5 tiers (along Y) = 25 distinct locker doors facing -X
+    const doorGeo = new THREE.BoxGeometry(0.032, 0.315, 0.345);
+    const ventGeo = new THREE.BoxGeometry(0.015, 0.025, 0.18);
+    const lockGeo = new THREE.BoxGeometry(0.024, 0.048, 0.024);
+    for (let col = 0; col < 5; col++) {
+      const lz = -0.76 + col * 0.38;
+      for (let tier = 0; tier < 5; tier++) {
+        const ly = 0.27 + tier * 0.36;
+        const doorMat = (col + tier) % 2 === 0 ? p.whiteCabinet : p.supplyBinWhite;
+        addShadowed(g, doorGeo, doorMat, -0.1, ly, lz);
+        // Subtle top ventilation slot & chrome key-lock handle on right side of each door
+        addShadowed(g, ventGeo, p.matteDarkMetal, -0.118, ly + 0.105, lz, 0, false);
+        addShadowed(g, lockGeo, p.chrome, -0.122, ly - 0.01, lz + 0.12, 0, false);
+      }
+    }
+
+    // Header label plaque above the 5×5 locker bank
+    const lkTex = createSignTexture('ล็อกเกอร์ผู้ป่วย', '5×5 LOCKERS', '#0284c7', '#ffffff', maxAniso);
+    p.disposables.push(lkTex);
+    const lkMat = new THREE.MeshStandardMaterial({ map: lkTex, roughness: 0.35 });
+    p.disposables.push(lkMat);
+    const lkSign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 1.05), lkMat);
+    lkSign.position.set(0.16, 2.12, 0);
+    g.add(lkSign);
+    return g;
+  }
+
+  // 5d. ถังทิ้งผ้า 5 ถัง (5 Clinical Wheeled Pedal Soiled-Linen Hamper Bins facing West)
+  if (roomId === 'linen_bins') {
+    const lidMats = [
+      p.medicalBlue,
+      p.medicalBlue,
+      p.medicalTeal,
+      p.safetyYellow,
+      p.safetyYellow,
+    ];
+    [-1.0, -0.5, 0.0, 0.5, 1.0].forEach((bz, idx) => {
+      const bin = new THREE.Group();
+      bin.position.set(0.14, 0, bz);
+      // Stainless wheeled base & 4 corner casters
+      addShadowed(bin, new THREE.BoxGeometry(0.4, 0.045, 0.4), p.brushedSteel, 0, 0.075, 0);
+      [
+        [-0.15, -0.15],
+        [0.15, -0.15],
+        [-0.15, 0.15],
+        [0.15, 0.15],
+      ].forEach(([cx, cz]) =>
+        addShadowed(bin, new THREE.CylinderGeometry(0.028, 0.028, 0.04, 8), p.matteDarkMetal, cx, 0.03, cz),
+      );
+      // Main tall linen hamper body (white clinical bin with inner linen bag rim)
+      addShadowed(bin, new THREE.BoxGeometry(0.38, 0.68, 0.38), p.whiteCabinet, 0, 0.44, 0);
+      // Color-coded hinged hospital linen sorting lid (slightly domed/beveled)
+      addShadowed(bin, new THREE.BoxGeometry(0.41, 0.06, 0.41), lidMats[idx], 0, 0.81, 0);
+      addShadowed(bin, new THREE.BoxGeometry(0.28, 0.035, 0.28), lidMats[idx], 0, 0.855, 0);
+      // Chrome rear push handle & front foot pedal facing corridor (-X)
+      addShadowed(bin, new THREE.BoxGeometry(0.025, 0.14, 0.32), p.chrome, 0.2, 0.86, 0);
+      addShadowed(bin, new THREE.BoxGeometry(0.1, 0.025, 0.18), p.matteDarkMetal, -0.22, 0.08, 0);
+      g.add(bin);
+    });
+    return g;
+  }
+
   // 6. เคาเตอร์พยาบาล (Clear Glass Partition with 2 Service Channels: ช่อง 1 left, ช่อง 2 right)
   if (roomId === 'nurse_station') {
     const counter = new THREE.Group();
@@ -1243,6 +1357,38 @@ export function populateRoomInterior(
     const visitorChair = createVisitorChair(p, p.medicalBlue);
     visitorChair.position.set(-0.15, 0, -0.68);
     g.add(visitorChair);
+    return g;
+  }
+
+  // 7c. โต๊ะเคาเตอร์ 12 (Walkway Desk in front of ห้องตรวจ 2 & ห้องตรวจ 3)
+  if (roomId === 'counter12') {
+    // Desk body facing North (-Z) into the main corridor, backed near Exam 2-3 wall
+    addShadowed(g, new THREE.BoxGeometry(1.5, 0.05, 0.7), p.warmOak, 0, 0.74, -0.05);
+    addShadowed(g, new THREE.BoxGeometry(1.44, 0.68, 0.05), p.whiteCabinet, 0, 0.36, -0.36);
+    addShadowed(g, new THREE.BoxGeometry(0.38, 0.68, 0.6), p.whiteCabinet, 0.52, 0.36, -0.05);
+    addShadowed(g, new THREE.BoxGeometry(0.05, 0.72, 0.6), p.brushedSteel, -0.7, 0.36, -0.05);
+
+    // Desktop monitor & document tray
+    addShadowed(g, new THREE.BoxGeometry(0.44, 0.28, 0.03), p.matteDarkMetal, 0.24, 0.98, -0.14);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.24), p.screenEhr);
+    scr.position.set(0.24, 0.98, -0.122);
+    g.add(scr);
+    addShadowed(g, new THREE.BoxGeometry(0.26, 0.04, 0.32), p.medicalBlue, -0.36, 0.78, -0.05, 0, false);
+
+    // Counter 12 tabletop placard sign facing corridor
+    const c12Tex = createSignTexture('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff', maxAniso);
+    p.disposables.push(c12Tex);
+    const c12Mat = new THREE.MeshStandardMaterial({ map: c12Tex, roughness: 0.35 });
+    p.disposables.push(c12Mat);
+    const signStand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.04), c12Mat);
+    signStand.position.set(-0.36, 0.92, -0.34);
+    g.add(signStand);
+
+    // Staff swivel chair behind desk (south side near Exam 2-3 wall)
+    const staffChair = createSwivelChair(p, p.nurseGreen);
+    staffChair.position.set(0, 0, 0.52);
+    staffChair.rotation.y = Math.PI;
+    g.add(staffChair);
     return g;
   }
 
@@ -1535,17 +1681,28 @@ export function createCorridorFurnishings(
   const furnitureGroup = new THREE.Group();
   const signsGroup = new THREE.Group();
 
-  // 1. Waiting chairs directly in front of เคาเตอร์ 10 (facing -X toward Counter 10)
-  [-0.05, 2.05].forEach((bz) => {
+  // 1. Waiting chairs directly in front of เคาเตอร์ 10 (2 rows facing -X toward Counter 10)
+  [-6.65, -5.45].forEach((bx) => {
+    [-0.05, 2.05].forEach((bz) => {
+      const bench = createWaitingBench(p, 3, p.medicalTeal);
+      bench.position.set(bx, 0, bz);
+      bench.rotation.y = -Math.PI / 2;
+      furnitureGroup.add(bench);
+    });
+  });
+
+  // 2a. Wall-backed waiting chairs directly in front of ห้องตรวจ 1 and ห้องตรวจ 2 (matching ห้องตรวจ 8–9 style)
+  // Backrests against north wall of Exam 1–2 (z = 7.3), facing -Z into corridor, clear of room doors
+  [-15.45, -11.05].forEach((bx) => {
     const bench = createWaitingBench(p, 3, p.medicalTeal);
-    bench.position.set(-6.0, 0, bz);
-    bench.rotation.y = -Math.PI / 2;
+    bench.position.set(bx, 0, 6.95);
+    bench.rotation.y = Math.PI;
     furnitureGroup.add(bench);
   });
 
-  // 2. Back-to-back waiting chairs in the central corridor between ห้องตรวจ 3–6 and middle exam row
+  // 2b. Back-to-back waiting chairs in the central corridor between ห้องตรวจ 3–6 and middle exam row
   // North row faces -Z toward ห้องตรวจ 9, 8, 7, ห้อง 11; South row faces +Z toward ห้องตรวจ 3–6
-  [-6.1, -2.8, 0.5, 3.8, 7.1].forEach((bx) => {
+  [-4.2, -0.9, 2.4, 5.7].forEach((bx) => {
     const northBench = createWaitingBench(p, 4, p.medicalTeal);
     northBench.position.set(bx, 0, 4.21);
     northBench.rotation.y = Math.PI;
@@ -1557,9 +1714,17 @@ export function createCorridorFurnishings(
     furnitureGroup.add(southBench);
   });
 
+  // 2c. Wall-backed waiting chairs directly in front of ห้องตรวจ 9, 8, and 7 (south wall z = 1.6, facing +Z)
+  [-2.65, 1.8, 7.45].forEach((bx) => {
+    const frontBench = createWaitingBench(p, 3, p.medicalTeal);
+    frontBench.position.set(bx, 0, 1.95);
+    frontBench.rotation.y = 0;
+    furnitureGroup.add(frontBench);
+  });
+
   // 3. Single-row wall-backed waiting chairs along ประตู 2 corridor from ห้องส่องกล้อง to ห้องหัตถการ
   // Backrests against north outer wall (z = -11.5), facing +Z toward diagnostic rooms
-  [-2.8, 0.6, 4.0, 7.4, 10.8, 14.2].forEach((bx) => {
+  [-2.8, 0.6, 4.0, 7.4, 10.8, 14.0].forEach((bx) => {
     const topBench = createWaitingBench(p, 4, p.medicalTeal);
     topBench.position.set(bx, 0, -11.15);
     topBench.rotation.y = 0;

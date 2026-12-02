@@ -14,6 +14,7 @@ import {
   createCorridorFurnishings,
   createLabelSprite,
   createMaterialPalette,
+  createTwoToneWallTexture,
   populateRoomInterior,
 } from './clinicProps';
 
@@ -127,20 +128,28 @@ export function createClinicScene(
   controls.screenSpacePanning = true;
   controls.update();
 
-  // Shared materials (matte architectural stone-gray walls to eliminate bright white glare)
+  // Shared materials (two-tone pastel green hospital walls: very pale upper half, calm sage lower half)
   const palette = createMaterialPalette(maxAniso, isSoftwareGl);
 
+  const innerWallTex = createTwoToneWallTexture(maxAniso, false);
+  const outerWallTex = createTwoToneWallTexture(maxAniso, true);
   const wallMaterial = new THREE.MeshStandardMaterial({
-    color: 0xbec6d0,
+    map: innerWallTex,
     roughness: 0.88,
     metalness: 0.01,
-    envMapIntensity: 0.45,
+    envMapIntensity: 0.42,
+  });
+  const wallUpperMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe3efe6,
+    roughness: 0.88,
+    metalness: 0.01,
+    envMapIntensity: 0.42,
   });
   const outerWallMaterial = new THREE.MeshStandardMaterial({
-    color: 0x9aa6b5,
+    map: outerWallTex,
     roughness: 0.86,
-    metalness: 0.03,
-    envMapIntensity: 0.45,
+    metalness: 0.02,
+    envMapIntensity: 0.42,
   });
   const doorFrameMaterial = new THREE.MeshStandardMaterial({
     color: 0x475569,
@@ -148,12 +157,20 @@ export function createClinicScene(
     metalness: 0.55,
   });
   const doorLeafMaterial = new THREE.MeshStandardMaterial({
-    color: 0xadb7c4,
+    color: 0xb7cbbd,
     roughness: 0.68,
-    metalness: 0.05,
-    envMapIntensity: 0.5,
+    metalness: 0.04,
+    envMapIntensity: 0.45,
   });
-  disposables.push(wallMaterial, outerWallMaterial, doorFrameMaterial, doorLeafMaterial);
+  disposables.push(
+    innerWallTex,
+    outerWallTex,
+    wallMaterial,
+    wallUpperMaterial,
+    outerWallMaterial,
+    doorFrameMaterial,
+    doorLeafMaterial,
+  );
 
   // Architectural ground slab & contact shadow
   const groundPlaneGeo = new THREE.PlaneGeometry(180, 180);
@@ -350,8 +367,8 @@ export function createClinicScene(
     // Left & right full wall segments
     addWallSegment(x1, z1, sx1, sz1, mat);
     addWallSegment(sx2, sz2, x2, z2, mat);
-    // Header lintel above door
-    addWallSegment(sx1, sz1, sx2, sz2, mat, WALL_H - DOOR_H, DOOR_H);
+    // Header lintel above door (matches very pale pastel green upper wall half seamlessly)
+    addWallSegment(sx1, sz1, sx2, sz2, wallUpperMaterial, WALL_H - DOOR_H, DOOR_H);
 
     // Accent top trim cap matching floor plan color-coding
     if (accentHex) {
@@ -448,6 +465,7 @@ export function createClinicScene(
       room.id === 'head_room' ||
       room.id === 'side_counter' ||
       room.id === 'counter13' ||
+      room.id === 'counter12' ||
       room.id === 'bp_station';
     const floorY = isNestedZone ? 0.036 : 0.02;
     const padMat = new THREE.MeshStandardMaterial({
@@ -584,10 +602,18 @@ export function createClinicScene(
       room.id === 'elevator' ||
       room.id === 'fire_exit' ||
       room.id === 'counter13' ||
+      room.id === 'counter12' ||
       room.id === 'side_counter' ||
       room.id === 'bp_station'
     ) {
       sprite.scale.set(2.5, 0.64, 1);
+    } else if (
+      room.id === 'changing1' ||
+      room.id === 'changing2' ||
+      room.id === 'patient_lockers' ||
+      room.id === 'linen_bins'
+    ) {
+      sprite.scale.set(2.1, 0.54, 1);
     } else if (room.id === 'surgery_booking') {
       sprite.scale.set(4.1, 0.88, 1);
     }

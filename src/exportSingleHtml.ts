@@ -199,6 +199,18 @@ export function buildStandaloneHtml(): string {
     controls.maxDistance = 58;
     controls.update();
 
+    const makeWallTex = (isOuter) => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const sy = Math.round(256 * 0.52);
+      ctx.fillStyle = isOuter ? '#d8e7dc' : '#e3efe6'; ctx.fillRect(0, 0, 256, sy);
+      ctx.fillStyle = isOuter ? '#b9d1c0' : '#c7dccd'; ctx.fillRect(0, sy, 256, 8);
+      ctx.fillStyle = isOuter ? '#8cb79b' : '#9ec5ab'; ctx.fillRect(0, sy + 8, 256, 256 - sy - 8);
+      ctx.fillStyle = isOuter ? '#719b80' : '#80a98e'; ctx.fillRect(0, 242, 256, 14);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso;
+      return tx;
+    };
+
     // Materials
     const M = {
       white: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.04 }),
@@ -219,8 +231,9 @@ export function buildStandaloneHtml(): string {
       leadGlass: new THREE.MeshPhysicalMaterial({ color: 0xb45309, roughness: 0.12, transparent: true, opacity: 0.55 }),
       cardboard: new THREE.MeshStandardMaterial({ color: 0xc29b6e, roughness: 0.88 }),
       screen: new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.2 }),
-      wall: new THREE.MeshStandardMaterial({ color: 0xbec6d0, roughness: 0.88, envMapIntensity: 0.45 }),
-      outerWall: new THREE.MeshStandardMaterial({ color: 0x9aa6b5, roughness: 0.86, envMapIntensity: 0.45 }),
+      wall: new THREE.MeshStandardMaterial({ map: makeWallTex(false), roughness: 0.88, envMapIntensity: 0.42 }),
+      wallUpper: new THREE.MeshStandardMaterial({ color: 0xe3efe6, roughness: 0.88, envMapIntensity: 0.42 }),
+      outerWall: new THREE.MeshStandardMaterial({ map: makeWallTex(true), roughness: 0.86, envMapIntensity: 0.42 }),
       frame: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.55 }),
     };
 
@@ -327,7 +340,7 @@ export function buildStandaloneHtml(): string {
       const sx1 = x1 + ux * d1, sz1 = z1 + uz * d1, sx2 = x1 + ux * d2, sz2 = z1 + uz * d2;
       addWallSeg(x1, z1, sx1, sz1, mat);
       addWallSeg(sx2, sz2, x2, z2, mat);
-      addWallSeg(sx1, sz1, sx2, sz2, mat, WALL_H - DOOR_H, DOOR_H);
+      addWallSeg(sx1, sz1, sx2, sz2, M.wallUpper, WALL_H - DOOR_H, DOOR_H);
       if (capMat) addWallSeg(x1, z1, x2, z2, capMat, 0.09, WALL_H, WALL_T + 0.03);
     };
 
@@ -485,6 +498,32 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.76, 0.72, 1.85, M.teal, 1.5, 0.36, -0.1);
         addBox(g, 0.58, 0.84, 0.42, M.steel, -0.3, 0.42, 0.6);
         addBox(g, 0.55, 1.72, 1.4, M.white, -3.15, 0.86, 0.7);
+      } else if (id === 'changing1' || id === 'changing2') {
+        addBox(g, 0.34, 0.05, 0.86, M.oak, 0.4, 0.44, 0);
+        addBox(g, 0.54, 1.48, 0.04, M.chrome, 0.04, 1.12, -0.6);
+        addBox(g, 0.32, 0.72, 0.06, M.teal, 0.08, 1.16, 0.54);
+      } else if (id === 'patient_lockers') {
+        addBox(g, 0.52, 0.08, 2.02, M.darkMetal, 0.16, 0.04, 0);
+        addBox(g, 0.5, 1.84, 1.98, M.darkMetal, 0.16, 1.0, 0);
+        addBox(g, 0.54, 0.04, 2.02, M.steel, 0.16, 1.94, 0);
+        for (let c = 0; c < 5; c++) {
+          const lz = -0.76 + c * 0.38;
+          for (let t = 0; t < 5; t++) {
+            const ly = 0.27 + t * 0.36;
+            addBox(g, 0.032, 0.315, 0.345, (c + t) % 2 === 0 ? M.white : M.porcelain, -0.1, ly, lz);
+            addBox(g, 0.024, 0.048, 0.024, M.chrome, -0.122, ly - 0.01, lz + 0.12);
+          }
+        }
+        const lkSign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 1.05), makeSignMat('ล็อกเกอร์ผู้ป่วย', '5×5 LOCKERS', '#0284c7', '#ffffff'));
+        lkSign.position.set(0.16, 2.12, 0); g.add(lkSign);
+      } else if (id === 'linen_bins') {
+        const lids = [M.blue, M.blue, M.teal, M.yellow, M.yellow];
+        [-1.0, -0.5, 0.0, 0.5, 1.0].forEach((bz, idx) => {
+          addBox(g, 0.4, 0.045, 0.4, M.steel, 0.14, 0.075, bz);
+          addBox(g, 0.38, 0.68, 0.38, M.white, 0.14, 0.44, bz);
+          addBox(g, 0.41, 0.06, 0.41, lids[idx], 0.14, 0.81, bz);
+          addBox(g, 0.1, 0.025, 0.18, M.darkMetal, -0.08, 0.08, bz);
+        });
       } else if (id === 'nurse_station') {
         addBox(g, 6.9, 0.92, 0.84, M.white, 0, 0.46, -3.35);
         addBox(g, 7.04, 0.08, 0.96, M.green, 0, 0.95, -3.35);
@@ -516,6 +555,13 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.44, 0.28, 0.04, M.screen, 0.22, 0.98, 0.05);
         const s13 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 0.04), makeSignMat('เคาเตอร์ 13', 'DESK 13', '#15803d', '#ffffff'));
         s13.position.set(-0.35, 0.92, -0.14); g.add(s13);
+      } else if (id === 'counter12') {
+        addBox(g, 1.5, 0.05, 0.7, M.oak, 0, 0.74, -0.05);
+        addBox(g, 1.44, 0.68, 0.05, M.white, 0, 0.36, -0.36);
+        addBox(g, 0.38, 0.68, 0.6, M.white, 0.52, 0.36, -0.05);
+        addBox(g, 0.44, 0.28, 0.04, M.screen, 0.24, 0.98, -0.14);
+        const s12 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.04), makeSignMat('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff'));
+        s12.position.set(-0.36, 0.92, -0.34); g.add(s12);
       } else if (id === 'bp_station') {
         addBox(g, 0.74, 0.05, 2.3, M.oak, 0.88, 0.74, 0.15);
         [-0.45, 0.72].forEach((bz) => {
@@ -587,7 +633,7 @@ export function buildStandaloneHtml(): string {
       }
       s.closePath();
 
-      const isNested = (r.id === 'washing' || r.id === 'head_room' || r.id === 'side_counter' || r.id === 'counter13' || r.id === 'bp_station');
+      const isNested = (r.id === 'washing' || r.id === 'head_room' || r.id === 'side_counter' || r.id === 'counter13' || r.id === 'counter12' || r.id === 'bp_station');
       const fy = isNested ? 0.036 : 0.02;
       const geo = new THREE.ShapeGeometry(s); geo.rotateX(-Math.PI / 2);
       const pad = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: r.floorColor, roughness: 0.72 }));
@@ -622,19 +668,28 @@ export function buildStandaloneHtml(): string {
       scene.add(populateInterior(r.id, cx, cz));
       const [lx, lz] = r.labelPos || [cx, cz];
       const sp = makeLabel(r.nameTh, r.accentColor);
+      if (r.id === 'changing1' || r.id === 'changing2' || r.id === 'patient_lockers' || r.id === 'linen_bins') sp.scale.set(2.1, 0.54, 1);
       sp.position.set(lx, 3.05, lz);
       labelsGroup.add(sp);
     });
 
-    // Corridor waiting chairs: front of Counter 10, back-to-back Exam 3-6, Door 2 top wall row
-    [-0.05, 2.05].forEach((bz) => {
-      const b = makeBench(3); b.position.set(-6.0, 0, bz); b.rotation.y = -Math.PI / 2; scene.add(b);
+    // Corridor waiting chairs: 2 rows front of Counter 10, Exam 1-2, back-to-back Exam 3-6, front of Exam 9-7, Door 2 top wall row
+    [-6.65, -5.45].forEach((bx) => {
+      [-0.05, 2.05].forEach((bz) => {
+        const b = makeBench(3); b.position.set(bx, 0, bz); b.rotation.y = -Math.PI / 2; scene.add(b);
+      });
     });
-    [-6.1, -2.8, 0.5, 3.8, 7.1].forEach((bx) => {
+    [-15.45, -11.05].forEach((bx) => {
+      const b12 = makeBench(3); b12.position.set(bx, 0, 6.95); b12.rotation.y = Math.PI; scene.add(b12);
+    });
+    [-4.2, -0.9, 2.4, 5.7].forEach((bx) => {
       const bn = makeBench(4); bn.position.set(bx, 0, 4.21); bn.rotation.y = Math.PI; scene.add(bn);
       const bs = makeBench(4); bs.position.set(bx, 0, 4.69); bs.rotation.y = 0; scene.add(bs);
     });
-    [-2.8, 0.6, 4.0, 7.4, 10.8, 14.2].forEach((bx) => {
+    [-2.65, 1.8, 7.45].forEach((bx) => {
+      const bf = makeBench(3); bf.position.set(bx, 0, 1.95); bf.rotation.y = 0; scene.add(bf);
+    });
+    [-2.8, 0.6, 4.0, 7.4, 10.8, 14.0].forEach((bx) => {
       const bt = makeBench(4); bt.position.set(bx, 0, -11.15); bt.rotation.y = 0; scene.add(bt);
     });
 
