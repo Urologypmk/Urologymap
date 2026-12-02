@@ -932,6 +932,130 @@ export function createUltrasoundMachine(p: MaterialPalette): THREE.Group {
   return g;
 }
 
+/** Stylized Seated Thai Registered Nurse (crisp white lapel uniform + arched white cap with black stripe) */
+export function createSeatedNurse(p: MaterialPalette): THREE.Group {
+  const g = new THREE.Group();
+
+  const uniformMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f5fb,
+    roughness: 0.62,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  const uniformShadeMat = new THREE.MeshStandardMaterial({
+    color: 0xe5e7f2,
+    roughness: 0.68,
+    metalness: 0.02,
+  });
+  const capBlackStripeMat = new THREE.MeshStandardMaterial({
+    color: 0x111827,
+    roughness: 0.55,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.65, metalness: 0.02 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.5, metalness: 0.06 });
+  const smileMat = new THREE.MeshStandardMaterial({ color: 0xd96b6b, roughness: 0.5 });
+  p.disposables.push(uniformMat, uniformShadeMat, capBlackStripeMat, skinMat, hairMat, smileMat);
+
+  // White nurse shoes & lower legs
+  [-0.075, 0.075].forEach((lx) => {
+    addShadowed(g, new THREE.BoxGeometry(0.085, 0.055, 0.17), p.porcelain, lx, 0.028, 0.3);
+    addShadowed(g, new THREE.CylinderGeometry(0.046, 0.038, 0.32, 12), skinMat, lx, 0.21, 0.25);
+  });
+
+  // Crisp white seated uniform skirt draping neatly over knees
+  addShadowed(g, new THREE.BoxGeometry(0.32, 0.13, 0.35), uniformMat, 0, 0.56, 0.08);
+  const skirtFront = addShadowed(g, new THREE.CylinderGeometry(0.145, 0.172, 0.24, 16), uniformMat, 0, 0.43, 0.22);
+  skirtFront.scale.set(1.12, 1, 0.72);
+  // Tailored waist seam
+  const waist = addShadowed(g, new THREE.CylinderGeometry(0.13, 0.14, 0.04, 16), uniformShadeMat, 0, 0.635, -0.01);
+  waist.scale.set(1.15, 1, 0.86);
+
+  // Tailored white nurse uniform bodice + folded V-lapel collar + front buttons
+  const torso = addShadowed(g, new THREE.CylinderGeometry(0.125, 0.12, 0.37, 16), uniformMat, 0, 0.825, -0.01);
+  torso.scale.set(1.18, 1, 0.85);
+  const shoulders = addShadowed(g, new THREE.SphereGeometry(0.14, 14, 12), uniformMat, 0, 0.975, -0.01);
+  shoulders.scale.set(1.32, 0.48, 0.78);
+  // V-neck opening & classic folded Thai nurse lapels
+  addShadowed(g, new THREE.BoxGeometry(0.075, 0.09, 0.02), skinMat, 0, 0.99, 0.1, 0, false);
+  const lapelL = addShadowed(g, new THREE.BoxGeometry(0.065, 0.12, 0.018), p.porcelain, -0.055, 0.96, 0.112, 0, false);
+  lapelL.rotation.z = 0.28;
+  const lapelR = addShadowed(g, new THREE.BoxGeometry(0.065, 0.12, 0.018), p.porcelain, 0.055, 0.96, 0.112, 0, false);
+  lapelR.rotation.z = -0.28;
+  // Front uniform buttons & small clinic name pin
+  [0.86, 0.76].forEach((by) => {
+    addShadowed(g, new THREE.CylinderGeometry(0.012, 0.012, 0.01, 10), uniformShadeMat, 0, by, 0.112, 0, false);
+    g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+  });
+  addShadowed(g, new THREE.BoxGeometry(0.062, 0.028, 0.012), p.medicalBlue, 0.088, 0.88, 0.112, -0.15, false);
+
+  // Short white nurse sleeves & arms resting forward toward counter height
+  [-1, 1].forEach((side) => {
+    const sleeve = addShadowed(g, new THREE.CylinderGeometry(0.058, 0.064, 0.15, 12), uniformMat, side * 0.195, 0.91, 0.01);
+    sleeve.rotation.z = side * 0.3;
+    const upperArm = addShadowed(g, new THREE.CylinderGeometry(0.039, 0.035, 0.16, 10), skinMat, side * 0.21, 0.82, 0.06);
+    upperArm.rotation.x = -0.45;
+    const forearm = addShadowed(g, new THREE.CylinderGeometry(0.034, 0.029, 0.22, 10), skinMat, side * 0.15, 0.84, 0.18);
+    forearm.rotation.x = Math.PI / 2 - 0.35;
+    forearm.rotation.z = side * 0.34;
+    addShadowed(g, new THREE.SphereGeometry(0.035, 10, 8), skinMat, side * 0.1, 0.89, 0.27);
+  });
+
+  // Neck, friendly face, eyes, warm smile & ears
+  addShadowed(g, new THREE.CylinderGeometry(0.052, 0.06, 0.1, 12), skinMat, 0, 1.06, 0);
+  const head = addShadowed(g, new THREE.SphereGeometry(0.142, 20, 16), skinMat, 0, 1.19, 0.01);
+  head.scale.set(0.96, 1.02, 0.98);
+  addShadowed(g, new THREE.SphereGeometry(0.014, 8, 8), hairMat, -0.048, 1.2, 0.138, 0, false);
+  addShadowed(g, new THREE.SphereGeometry(0.014, 8, 8), hairMat, 0.048, 1.2, 0.138, 0, false);
+  const smile = addShadowed(g, new THREE.BoxGeometry(0.048, 0.014, 0.012), smileMat, 0, 1.135, 0.138, 0, false);
+  smile.scale.set(1, 1, 1);
+  addShadowed(g, new THREE.SphereGeometry(0.025, 8, 8), skinMat, -0.135, 1.18, 0);
+  addShadowed(g, new THREE.SphereGeometry(0.025, 8, 8), skinMat, 0.135, 1.18, 0);
+
+  // Sleek dark hair parted neatly in front & tied cleanly into a low rear bun
+  const hairCap = addShadowed(g, new THREE.SphereGeometry(0.15, 20, 16), hairMat, 0, 1.205, -0.018);
+  hairCap.scale.set(1.0, 1.0, 1.03);
+  const bangL = addShadowed(g, new THREE.SphereGeometry(0.072, 12, 10), hairMat, -0.072, 1.28, 0.075);
+  bangL.scale.set(1.25, 0.5, 0.78);
+  const bangR = addShadowed(g, new THREE.SphereGeometry(0.072, 12, 10), hairMat, 0.072, 1.28, 0.075);
+  bangR.scale.set(1.25, 0.5, 0.78);
+  const lowBun = addShadowed(g, new THREE.SphereGeometry(0.075, 14, 12), hairMat, 0, 1.16, -0.175);
+  lowBun.scale.set(1.08, 0.92, 0.85);
+
+  // Iconic Thai Registered Nurse Cap: curved white arched wing cap with crisp black velvet stripe
+  const capGroup = new THREE.Group();
+  capGroup.position.set(0, 1.21, -0.015);
+  capGroup.rotation.x = -0.26;
+  // Main arched white nurse cap shell curving gracefully ear-to-ear over crown (rotation.x = -PI/2 puts arc over +Y and width along Z)
+  const capArch = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.168, 0.184, 0.115, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
+    uniformMat,
+  );
+  capArch.rotation.x = -Math.PI / 2;
+  capArch.castShadow = true;
+  capGroup.add(capArch);
+  // Crisp white rear crown dome backing the cap so it looks solid from all angles
+  const capBack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.166, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+    uniformMat,
+  );
+  capBack.position.set(0, 0.005, -0.045);
+  capBack.scale.set(1.02, 1.02, 0.45);
+  capGroup.add(capBack);
+  // Unmistakable jet-black Thai Registered Nurse velvet stripe across the curved cap front rim
+  const capStripe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.181, 0.185, 0.026, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
+    capBlackStripeMat,
+  );
+  capStripe.position.set(0, 0.002, 0.032);
+  capStripe.rotation.x = -Math.PI / 2;
+  capGroup.add(capStripe);
+  g.add(capGroup);
+
+  return g;
+}
+
 /** Complete Room Interior Populator */
 export function populateRoomInterior(
   roomId: string,
@@ -1452,9 +1576,15 @@ export function populateRoomInterior(
       addShadowed(counter, new THREE.BoxGeometry(0.36, 0.018, 0.13), p.matteDarkMetal, bayX + 0.5, 1.0, 0.26, 0, false);
 
       const chair = createSwivelChair(p, p.nurseGreen);
-      chair.position.set(bayX, 0, 0.94);
+      chair.position.set(bayX, 0, 0.86);
       chair.rotation.y = Math.PI;
       counter.add(chair);
+
+      // Seated Thai Registered Nurse at Window 2 (west) and Window 1 (east)
+      const nurse = createSeatedNurse(p);
+      nurse.position.set(bayX, 0, 0.84);
+      nurse.rotation.y = Math.PI;
+      counter.add(nurse);
     });
 
     g.add(counter);
@@ -1494,16 +1624,24 @@ export function populateRoomInterior(
     c10Sign.position.set(0.44, 2.34, 0);
     g.add(c10Sign);
 
-    // Computer workstation & staff swivel chair behind Counter 10
-    addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 0.46), p.matteDarkMetal, -0.02, 1.18, 0.25);
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), p.screenEhr);
-    scr.position.set(-0.04, 1.18, 0.25);
-    scr.rotation.y = -Math.PI / 2;
-    g.add(scr);
-    const stool = createSwivelChair(p, p.nurseGreen);
-    stool.position.set(-0.78, 0, 0.25);
-    stool.rotation.y = Math.PI / 2;
-    g.add(stool);
+    // 2 Computer workstations, swivel chairs & 2 seated Thai Registered Nurses behind Counter 10
+    [-0.82, 0.82].forEach((sz) => {
+      addShadowed(g, new THREE.BoxGeometry(0.03, 0.3, 0.46), p.matteDarkMetal, -0.02, 1.18, sz + 0.36);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), p.screenEhr);
+      scr.position.set(-0.04, 1.18, sz + 0.36);
+      scr.rotation.y = -Math.PI / 2;
+      g.add(scr);
+
+      const stool = createSwivelChair(p, p.nurseGreen);
+      stool.position.set(-0.82, 0, sz);
+      stool.rotation.y = Math.PI / 2;
+      g.add(stool);
+
+      const nurse = createSeatedNurse(p);
+      nurse.position.set(-0.8, 0, sz);
+      nurse.rotation.y = Math.PI / 2;
+      g.add(nurse);
+    });
     return g;
   }
 

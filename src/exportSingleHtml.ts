@@ -463,6 +463,48 @@ export function buildStandaloneHtml(): string {
       return sp;
     }
 
+    function makeSeatedNurse() {
+      const n = new THREE.Group();
+      const uMat = new THREE.MeshStandardMaterial({ color: 0xf4f5fb, roughness: 0.62, side: THREE.DoubleSide });
+      const bMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, side: THREE.DoubleSide });
+      const skMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.65 });
+      const hrMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.5 });
+      const addS = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+        m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; n.add(m);
+      };
+      [-0.075, 0.075].forEach((lx) => {
+        addBox(n, 0.085, 0.055, 0.17, M.porcelain, lx, 0.028, 0.3);
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.32, 10), skMat);
+        lg.position.set(lx, 0.21, 0.25); n.add(lg);
+      });
+      addBox(n, 0.32, 0.13, 0.35, uMat, 0, 0.56, 0.08);
+      const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.172, 0.24, 14), uMat);
+      sk.position.set(0, 0.43, 0.22); sk.scale.set(1.12, 1, 0.72); n.add(sk);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.12, 0.37, 14), uMat);
+      tr.position.set(0, 0.825, -0.01); tr.scale.set(1.18, 1, 0.85); tr.castShadow = true; n.add(tr);
+      addS(0.14, uMat, 0, 0.975, -0.01, 1.32, 0.48, 0.78);
+      [-1, 1].forEach((s) => {
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.15, 10), uMat);
+        sl.position.set(s * 0.195, 0.91, 0.01); sl.rotation.z = s * 0.3; n.add(sl);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.029, 0.22, 8), skMat);
+        fa.position.set(s * 0.15, 0.84, 0.18); fa.rotation.x = Math.PI / 2 - 0.35; fa.rotation.z = s * 0.34; n.add(fa);
+      });
+      addS(0.142, skMat, 0, 1.19, 0.01, 0.96, 1.02, 0.98);
+      addS(0.15, hrMat, 0, 1.205, -0.018, 1, 1, 1.03);
+      addS(0.075, hrMat, 0, 1.16, -0.175, 1.08, 0.92, 0.85);
+      // Iconic arched white Thai nurse cap with black stripe (ear-to-ear arch)
+      const cg = new THREE.Group(); cg.position.set(0, 1.21, -0.015); cg.rotation.x = -0.26;
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.184, 0.115, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), uMat);
+      arch.rotation.x = -Math.PI / 2; cg.add(arch);
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.166, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), uMat);
+      back.position.set(0, 0.005, -0.045); back.scale.set(1.02, 1.02, 0.45); cg.add(back);
+      const stp = new THREE.Mesh(new THREE.CylinderGeometry(0.181, 0.185, 0.026, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
+      stp.position.set(0, 0.002, 0.032); stp.rotation.x = -Math.PI / 2; cg.add(stp);
+      n.add(cg);
+      return n;
+    }
+
     function populateInterior(id, cx, cz) {
       const g = new THREE.Group(); g.position.set(cx, 0, cz);
       if (id.startsWith('exam')) {
@@ -593,6 +635,10 @@ export function buildStandaloneHtml(): string {
           const sign = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.06), makeSignMat(idx === 0 ? 'ช่อง 2' : 'ช่อง 1', idx === 0 ? 'WINDOW 2' : 'WINDOW 1', '#15803d', '#ffffff'));
           sign.position.set(bx, 2.34, -3.25); g.add(sign);
           addBox(g, 0.46, 0.3, 0.04, M.screen, bx + 0.55, 1.2, -2.79);
+          // Chair & seated Thai nurse at Window 2 & Window 1
+          addBox(g, 0.44, 0.08, 0.44, M.green, bx, 0.46, -1.99);
+          addBox(g, 0.42, 0.44, 0.06, M.green, bx, 0.72, -1.79);
+          const nr = makeSeatedNurse(); nr.position.set(bx, 0, -2.01); nr.rotation.y = Math.PI; g.add(nr);
         });
       } else if (id === 'side_counter') {
         addBox(g, 0.86, 0.92, 3.52, M.white, 0.04, 0.46, 0);
@@ -604,7 +650,12 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.03, 0.3, 1.32, M.clearGlass, 0.44, 1.13, 1.08);
         const s10 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.05), makeSignMat('เคาเตอร์ 10', 'COUNTER 10', '#15803d', '#ffffff'));
         s10.position.set(0.44, 2.34, 0); g.add(s10);
-        addBox(g, 0.04, 0.3, 0.46, M.screen, -0.02, 1.18, 0.25);
+        [-0.82, 0.82].forEach((sz) => {
+          addBox(g, 0.04, 0.3, 0.46, M.screen, -0.02, 1.18, sz + 0.36);
+          addBox(g, 0.44, 0.08, 0.44, M.green, -0.82, 0.46, sz);
+          addBox(g, 0.06, 0.44, 0.42, M.green, -1.02, 0.72, sz);
+          const nr10 = makeSeatedNurse(); nr10.position.set(-0.8, 0, sz); nr10.rotation.y = Math.PI / 2; g.add(nr10);
+        });
       } else if (id === 'counter13') {
         addBox(g, 0.68, 0.05, 1.44, M.oak, 0.18, 0.74, 0);
         addBox(g, 0.05, 0.68, 1.38, M.white, 0.49, 0.36, 0);
