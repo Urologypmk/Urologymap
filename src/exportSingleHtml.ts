@@ -619,6 +619,40 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.04, 0.28, 0.44, M.screen, 0.26, 0.98, 0.24);
         const s12 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), makeSignMat('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff'));
         s12.position.set(0.46, 0.92, -0.34); g.add(s12);
+        // Swivel chair + seated female staff (hair tied back in bun, yellow blouse & skirt)
+        addBox(g, 0.44, 0.08, 0.44, M.green, -0.42, 0.46, -0.05);
+        addBox(g, 0.06, 0.44, 0.42, M.green, -0.62, 0.72, -0.05);
+        const fs = new THREE.Group(); fs.position.set(-0.4, 0, -0.05); fs.rotation.y = Math.PI / 2;
+        const yTop = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.72 });
+        const ySk = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78 });
+        const fSkin = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66 });
+        const fHair = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52 });
+        const addFSph = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; fs.add(m);
+        };
+        [-0.075, 0.075].forEach((lx) => {
+          addBox(fs, 0.085, 0.055, 0.17, M.darkMetal, lx, 0.028, 0.31);
+          const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.32, 10), fSkin);
+          lg.position.set(lx, 0.21, 0.26); fs.add(lg);
+        });
+        addBox(fs, 0.32, 0.13, 0.36, ySk, 0, 0.56, 0.09);
+        const skF = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.24, 14), ySk);
+        skF.position.set(0, 0.43, 0.23); skF.scale.set(1.12, 1, 0.72); fs.add(skF);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.12, 0.36, 14), yTop);
+        tr.position.set(0, 0.82, -0.01); tr.scale.set(1.18, 1, 0.84); tr.castShadow = true; fs.add(tr);
+        addFSph(0.14, yTop, 0, 0.97, -0.01, 1.32, 0.48, 0.78);
+        [-1, 1].forEach((s) => {
+          addFSph(0.068, yTop, s * 0.19, 0.93, 0.01, 0.92, 1.15, 0.95);
+          const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.22, 8), fSkin);
+          fa.position.set(s * 0.16, 0.785, 0.17); fa.rotation.x = Math.PI / 2 - 0.12; fa.rotation.z = s * 0.28; fs.add(fa);
+        });
+        addFSph(0.142, fSkin, 0, 1.19, 0.01, 0.96, 1.02, 0.98);
+        addFSph(0.15, fHair, 0, 1.21, -0.018, 1.0, 1.02, 1.03);
+        const hTie = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 8, 14), yTop);
+        hTie.position.set(0, 1.21, -0.145); hTie.rotation.x = 0.25; fs.add(hTie);
+        addFSph(0.082, fHair, 0, 1.215, -0.195, 1.05, 0.96, 0.88);
+        g.add(fs);
       } else if (id === 'bp_station') {
         addBox(g, 0.74, 0.05, 2.3, M.oak, 0.88, 0.74, 0.15);
         [-0.45, 0.72].forEach((bz) => {

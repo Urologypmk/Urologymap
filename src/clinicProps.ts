@@ -1570,6 +1570,82 @@ export function populateRoomInterior(
     staffChair.position.set(-0.42, 0, -0.05);
     staffChair.rotation.y = Math.PI / 2;
     g.add(staffChair);
+
+    // Seated female staff at Desk 12: hair tied up in a bun, wearing a yellow blouse & skirt
+    const fStaff = new THREE.Group();
+    fStaff.position.set(-0.4, 0, -0.05);
+    fStaff.rotation.y = Math.PI / 2;
+
+    const yellowTopMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.72, metalness: 0.02 });
+    const yellowSkirtMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78, metalness: 0.02 });
+    const waistRibbonMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.65, metalness: 0.04 });
+    const fSkinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66, metalness: 0.02 });
+    const fHairMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52, metalness: 0.06 });
+    const fShoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.1 });
+    p.disposables.push(yellowTopMat, yellowSkirtMat, waistRibbonMat, fSkinMat, fHairMat, fShoeMat);
+
+    // Flat shoes & lower legs under desk
+    [-0.075, 0.075].forEach((lx) => {
+      addShadowed(fStaff, new THREE.BoxGeometry(0.085, 0.055, 0.17), fShoeMat, lx, 0.028, 0.31);
+      addShadowed(fStaff, new THREE.CylinderGeometry(0.046, 0.038, 0.32, 12), fSkinMat, lx, 0.21, 0.26);
+    });
+
+    // Yellow skirt seated on cushion & draping over knees
+    const skirtSeat = addShadowed(fStaff, new THREE.BoxGeometry(0.32, 0.13, 0.36), yellowSkirtMat, 0, 0.56, 0.09);
+    skirtSeat.scale.set(1, 1, 1);
+    const skirtFront = addShadowed(fStaff, new THREE.CylinderGeometry(0.145, 0.175, 0.24, 16), yellowSkirtMat, 0, 0.43, 0.23);
+    skirtFront.scale.set(1.12, 1, 0.72);
+    // Waistband accent
+    const belt = addShadowed(fStaff, new THREE.CylinderGeometry(0.132, 0.142, 0.045, 16), waistRibbonMat, 0, 0.635, -0.01);
+    belt.scale.set(1.15, 1, 0.86);
+
+    // Fitted yellow blouse torso + crisp collar & ID badge
+    const torso = addShadowed(fStaff, new THREE.CylinderGeometry(0.125, 0.12, 0.36, 16), yellowTopMat, 0, 0.82, -0.01);
+    torso.scale.set(1.18, 1, 0.84);
+    const sh = addShadowed(fStaff, new THREE.SphereGeometry(0.14, 14, 12), yellowTopMat, 0, 0.97, -0.01);
+    sh.scale.set(1.32, 0.48, 0.78);
+    // White blouse collar trim & small staff badge
+    const collar = addShadowed(fStaff, new THREE.TorusGeometry(0.078, 0.016, 8, 16), p.porcelain, 0, 1.02, 0.0, 0, false);
+    collar.rotation.x = Math.PI / 2;
+    addShadowed(fStaff, new THREE.BoxGeometry(0.065, 0.085, 0.014), p.porcelain, 0.085, 0.87, 0.11, -0.15, false);
+
+    // Yellow short sleeves + forearms resting forward toward desk surface
+    [-1, 1].forEach((side) => {
+      const sleeve = addShadowed(fStaff, new THREE.SphereGeometry(0.068, 12, 10), yellowTopMat, side * 0.19, 0.93, 0.01);
+      sleeve.scale.set(0.92, 1.15, 0.95);
+      const upperArm = addShadowed(fStaff, new THREE.CylinderGeometry(0.04, 0.036, 0.18, 10), fSkinMat, side * 0.2, 0.83, 0.05);
+      upperArm.rotation.x = -0.35;
+      const forearm = addShadowed(fStaff, new THREE.CylinderGeometry(0.035, 0.03, 0.22, 10), fSkinMat, side * 0.16, 0.785, 0.17);
+      forearm.rotation.x = Math.PI / 2 - 0.12;
+      forearm.rotation.z = side * 0.28;
+      addShadowed(fStaff, new THREE.SphereGeometry(0.036, 10, 8), fSkinMat, side * 0.12, 0.78, 0.27);
+    });
+
+    // Neck & head
+    addShadowed(fStaff, new THREE.CylinderGeometry(0.052, 0.06, 0.1, 12), fSkinMat, 0, 1.06, 0.0);
+    const fHead = addShadowed(fStaff, new THREE.SphereGeometry(0.142, 20, 16), fSkinMat, 0, 1.19, 0.01);
+    fHead.scale.set(0.96, 1.02, 0.98);
+    // Subtle eyes & ears
+    addShadowed(fStaff, new THREE.SphereGeometry(0.014, 8, 8), fHairMat, -0.048, 1.2, 0.138, 0, false);
+    addShadowed(fStaff, new THREE.SphereGeometry(0.014, 8, 8), fHairMat, 0.048, 1.2, 0.138, 0, false);
+    addShadowed(fStaff, new THREE.SphereGeometry(0.026, 8, 8), fSkinMat, -0.135, 1.18, 0.0);
+    addShadowed(fStaff, new THREE.SphereGeometry(0.026, 8, 8), fSkinMat, 0.135, 1.18, 0.0);
+
+    // Sleek dark hair pulled back neatly into a tied-up bun (รวบผม)
+    const hairCap = addShadowed(fStaff, new THREE.SphereGeometry(0.15, 20, 16), fHairMat, 0, 1.21, -0.018);
+    hairCap.scale.set(1.0, 1.02, 1.03);
+    // Swept side bangs framing forehead
+    const bangL = addShadowed(fStaff, new THREE.SphereGeometry(0.075, 12, 10), fHairMat, -0.072, 1.29, 0.075);
+    bangL.scale.set(1.2, 0.55, 0.8);
+    const bangR = addShadowed(fStaff, new THREE.SphereGeometry(0.075, 12, 10), fHairMat, 0.072, 1.29, 0.075);
+    bangR.scale.set(1.2, 0.55, 0.8);
+    // Hair tie scrunchie (yellow) & prominent rear tied-up bun (มวยผม)
+    const tie = addShadowed(fStaff, new THREE.TorusGeometry(0.048, 0.014, 8, 16), yellowTopMat, 0, 1.21, -0.145, 0, false);
+    tie.rotation.x = 0.25;
+    const bun = addShadowed(fStaff, new THREE.SphereGeometry(0.082, 14, 12), fHairMat, 0, 1.215, -0.195);
+    bun.scale.set(1.05, 0.96, 0.88);
+
+    g.add(fStaff);
     return g;
   }
 
