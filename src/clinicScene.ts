@@ -113,7 +113,7 @@ export function createClinicScene(
   keyLight.shadow.normalBias = 0.025;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xc8ddf4, 0.42);
+  const rimLight = new THREE.DirectionalLight(0xc8ddf4, 0.58);
   rimLight.position.set(-22, 18, -20);
   scene.add(rimLight);
 
@@ -626,11 +626,14 @@ export function createClinicScene(
     ) {
       sprite.scale.set(2.5, 0.64, 1);
     } else if (
+      room.id === 'linen_cabinet' ||
       room.id === 'changing1' ||
       room.id === 'changing2' ||
       room.id === 'patient_lockers' ||
       room.id === 'linen_bins' ||
-      room.id === 'trash_bins'
+      room.id === 'trash_bins' ||
+      room.id === 'endo_cabinets' ||
+      room.id === 'med_fridge_desk'
     ) {
       sprite.scale.set(2.1, 0.54, 1);
     } else if (room.id === 'surgery_booking') {

@@ -186,7 +186,7 @@ export function buildStandaloneHtml(): string {
     key.shadow.bias = -0.0005; key.shadow.normalBias = 0.025;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xc8ddf4, 0.42);
+    const rim = new THREE.DirectionalLight(0xc8ddf4, 0.58);
     rim.position.set(-22, 18, -20);
     scene.add(rim);
 
@@ -494,10 +494,34 @@ export function buildStandaloneHtml(): string {
       } else if (id === 'washing') {
         addBox(g, 2.2, 0.82, 0.6, M.steel, -0.3, 0.41, -0.32);
         addBox(g, 0.68, 0.82, 0.55, M.white, 1.1, 0.41, -0.32);
+      } else if (id === 'endo_cabinets') {
+        [-0.52, 0.52].forEach((cxOff) => {
+          addBox(g, 0.9, 2.02, 0.54, M.white, cxOff, 1.11, -0.1);
+          addBox(g, 0.84, 0.18, 0.04, M.darkMetal, cxOff, 2.01, 0.16);
+          addBox(g, 0.18, 0.06, 0.02, M.exitGreen, cxOff - 0.22, 2.01, 0.185);
+          addBox(g, 0.82, 1.72, 0.03, M.clearGlass, cxOff, 1.06, 0.17);
+          [-0.2, 0, 0.2].forEach((sx) => addBox(g, 0.04, 1.1, 0.04, M.darkMetal, cxOff + sx, 1.0, -0.06));
+        });
+        const ecSign = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.26, 0.04), makeSignMat('ตู้เครื่องมือส่องกล้อง', 'ENDOSCOPE CABINETS', '#ea580c', '#ffffff'));
+        ecSign.position.set(0, 2.28, -0.08); g.add(ecSign);
       } else if (id === 'procedure') {
         addBox(g, 0.76, 0.72, 1.85, M.teal, 1.5, 0.36, -0.1);
         addBox(g, 0.58, 0.84, 0.42, M.steel, -0.3, 0.42, 0.6);
         addBox(g, 0.55, 1.72, 1.4, M.white, -3.15, 0.86, 0.7);
+      } else if (id === 'linen_cabinet') {
+        addBox(g, 1.24, 1.88, 0.54, M.white, 0, 1.02, -0.06);
+        addBox(g, 1.12, 1.24, 0.03, M.porcelain, 0, 1.26, -0.29);
+        [0.64, 1.04, 1.44].forEach((sy, rIdx) => {
+          addBox(g, 1.12, 0.025, 0.44, M.steel, 0, sy, -0.04);
+          [-0.36, 0, 0.36].forEach((lx, cIdx) => {
+            const lm = [M.teal, M.porcelain, M.blue][(rIdx + cIdx) % 3];
+            addBox(g, 0.27, 0.22, 0.3, lm, lx, sy + 0.13, -0.02);
+          });
+        });
+        addBox(g, 0.56, 1.28, 0.03, M.clearGlass, -0.3, 1.26, 0.215);
+        addBox(g, 0.56, 1.28, 0.03, M.clearGlass, 0.3, 1.26, 0.215);
+        const lcSign = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 0.04), makeSignMat('ตู้ผ้า', 'CLEAN LINEN', '#0d9488', '#ffffff'));
+        lcSign.position.set(0, 2.1, -0.04); g.add(lcSign);
       } else if (id === 'changing1' || id === 'changing2') {
         addBox(g, 0.34, 0.05, 0.86, M.oak, 0.4, 0.44, 0);
         addBox(g, 0.54, 1.48, 0.04, M.chrome, 0.04, 1.12, -0.6);
@@ -514,7 +538,7 @@ export function buildStandaloneHtml(): string {
             addBox(g, 0.024, 0.048, 0.024, M.chrome, -0.122, ly - 0.01, lz + 0.12);
           }
         }
-        const lkSign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 1.05), makeSignMat('ล็อกเกอร์ผู้ป่วย', '5×5 LOCKERS', '#0284c7', '#ffffff'));
+        const lkSign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 1.05), makeSignMat('ล็อกเกอร์ผู้ป่วย', 'PATIENT LOCKERS', '#0284c7', '#ffffff'));
         lkSign.position.set(0.16, 2.12, 0); g.add(lkSign);
       } else if (id === 'linen_bins') {
         const lids = [M.blue, M.blue, M.teal, M.yellow, M.yellow];
@@ -576,6 +600,14 @@ export function buildStandaloneHtml(): string {
       } else if (id === 'head_room') {
         addBox(g, 1.4, 0.74, 0.72, M.oak, -0.2, 0.37, -0.2);
         addBox(g, 1.65, 1.82, 0.48, M.darkWood, -0.6, 0.91, 1.52);
+      } else if (id === 'med_fridge_desk') {
+        addBox(g, 0.72, 1.84, 0.64, M.white, -0.92, 1.0, -0.26);
+        addBox(g, 0.68, 0.22, 0.04, M.blue, -0.92, 1.81, 0.05);
+        addBox(g, 0.66, 1.54, 0.03, M.clearGlass, -0.92, 0.92, 0.06);
+        addBox(g, 1.36, 0.05, 0.64, M.oak, 0.48, 0.74, -0.26);
+        addBox(g, 0.36, 0.68, 0.56, M.white, 0.94, 0.36, -0.26);
+        addBox(g, 0.48, 0.3, 0.04, M.screen, 0.43, 1.02, -0.43);
+        addBox(g, 0.44, 0.45, 0.42, M.darkMetal, 0.43, 0.32, 0.3);
       } else if (id === 'surgery_booking') {
         addBox(g, 1.15, 0.72, 0.62, M.oak, -1.12, 0.36, -0.15);
         addBox(g, 1.55, 0.88, 0.05, M.porcelain, -0.95, 1.48, -1.82);
@@ -683,7 +715,7 @@ export function buildStandaloneHtml(): string {
       scene.add(populateInterior(r.id, cx, cz));
       const [lx, lz] = r.labelPos || [cx, cz];
       const sp = makeLabel(r.nameTh, r.accentColor);
-      if (r.id === 'changing1' || r.id === 'changing2' || r.id === 'patient_lockers' || r.id === 'linen_bins' || r.id === 'trash_bins') sp.scale.set(2.1, 0.54, 1);
+      if (r.id === 'linen_cabinet' || r.id === 'changing1' || r.id === 'changing2' || r.id === 'patient_lockers' || r.id === 'linen_bins' || r.id === 'trash_bins' || r.id === 'endo_cabinets' || r.id === 'med_fridge_desk') sp.scale.set(2.1, 0.54, 1);
       sp.position.set(lx, 3.05, lz);
       labelsGroup.add(sp);
     });
@@ -704,9 +736,43 @@ export function buildStandaloneHtml(): string {
     [-2.65, 1.8, 7.45].forEach((bx) => {
       const bf = makeBench(3); bf.position.set(bx, 0, 1.95); bf.rotation.y = 0; scene.add(bf);
     });
-    [-2.8, 0.6, 4.0, 7.4, 10.8, 14.0].forEach((bx) => {
+    [-2.8, 0.6, 7.4, 10.8, 14.0].forEach((bx) => {
       const bt = makeBench(4); bt.position.set(bx, 0, -11.15); bt.rotation.y = 0; scene.add(bt);
     });
+    // Unlabeled wall-facing computer desk INSIDE behind Counter 10 (against inside face of z = 2.0 wall, NOT head_room wall)
+    const c10Desk = new THREE.Group(); c10Desk.position.set(-11.0, 0, 1.6); c10Desk.rotation.y = Math.PI;
+    addBox(c10Desk, 1.36, 0.05, 0.64, M.oak, 0, 0.74, 0);
+    addBox(c10Desk, 0.36, 0.68, 0.56, M.white, 0.46, 0.36, 0);
+    addBox(c10Desk, 0.48, 0.3, 0.04, M.screen, -0.05, 1.02, -0.17);
+    addBox(c10Desk, 0.44, 0.45, 0.42, M.darkMetal, -0.05, 0.32, 0.56);
+    scene.add(c10Desk);
+    // Long harmonious document table from Exam-1 computer desk (-14.20) to Counter 13 (-9.85) along z = 2.0 wall
+    const longDoc = new THREE.Group(); longDoc.position.set(-12.025, 0, 2.4);
+    addBox(longDoc, 4.35, 0.05, 0.6, M.oak, 0, 0.74, 0);
+    addBox(longDoc, 4.26, 0.46, 0.04, M.white, 0, 0.48, -0.26);
+    [-2.12, 0, 2.12].forEach((lx) => addBox(longDoc, 0.05, 0.72, 0.54, M.steel, lx, 0.36, 0));
+    addBox(longDoc, 0.44, 0.68, 0.52, M.white, 0.96, 0.36, -0.02);
+    // Alternating document stacks
+    [[-1.74, 0.03, 0.08, M.blue], [-1.46, -0.04, -0.1, M.teal], [-0.46, 0.04, -0.06, M.green], [-0.18, -0.03, 0.12, M.blue], [1.04, 0.03, 0.07, M.teal], [1.32, -0.03, -0.09, M.green]].forEach(([px, pz, ry, fm]) => {
+      addBox(longDoc, 0.24, 0.036, 0.32, M.porcelain, px, 0.785, pz, ry);
+      addBox(longDoc, 0.25, 0.02, 0.33, fm, px + 0.01, 0.812, pz + 0.01, ry + 0.06);
+    });
+    // 3-tier & 2-tier desktop document tray shelves
+    [[-1.02, 3], [1.82, 2]].forEach(([rx, tiers]) => {
+      const th = tiers * 0.105 + 0.04;
+      addBox(longDoc, 0.36, th, 0.02, M.darkMetal, rx, 0.765 + th / 2, -0.21);
+      for (let t = 0; t < tiers; t++) {
+        const ty = 0.795 + t * 0.105;
+        addBox(longDoc, 0.34, 0.018, 0.3, M.white, rx, ty, -0.06);
+        addBox(longDoc, 0.25, 0.028, 0.27, M.porcelain, rx, ty + 0.022, -0.05);
+      }
+    });
+    // Upright ring-binder shelf organizer
+    addBox(longDoc, 0.7, 0.34, 0.025, M.white, 0.38, 0.945, -0.23);
+    [M.blue, M.teal, M.white, M.green, M.blue, M.teal].forEach((bm, idx) => {
+      addBox(longDoc, 0.072, 0.3, 0.24, bm, 0.13 + idx * 0.1, 0.94, -0.09);
+    });
+    scene.add(longDoc);
 
     // Overhead Entrance 1 & 2 signs + Glowing Green Fire Exit signs (exact arrow direction toward บันไดหนีไฟ)
     const addOverheadSign = (frontMat, backMat, w, h, x, y, z, rotY = 0, topMat = null) => {

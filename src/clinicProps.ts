@@ -1105,6 +1105,43 @@ export function populateRoomInterior(
     return g;
   }
 
+  // 4b. ตู้เครื่องมือส่องกล้อง 2 ตู้ (2 Upright Glass-Door Endoscope Storage & Drying Cabinets)
+  if (roomId === 'endo_cabinets') {
+    [-0.52, 0.52].forEach((cxOff) => {
+      const cab = new THREE.Group();
+      cab.position.set(cxOff, 0, -0.1);
+      // Outer upright medical cabinet carcass & base plinth
+      addShadowed(cab, new THREE.BoxGeometry(0.92, 0.1, 0.58), p.matteDarkMetal, 0, 0.05, 0);
+      addShadowed(cab, new THREE.BoxGeometry(0.9, 2.02, 0.54), p.whiteCabinet, 0, 1.11, 0);
+      // Dark interior recessed backing panel for contrast behind hanging endoscopes
+      addShadowed(cab, new THREE.BoxGeometry(0.76, 1.62, 0.04), p.matteDarkMetal, 0, 1.06, -0.22, 0, false);
+      // Top HEPA/UV control panel fascia & green sterile indicator light
+      addShadowed(cab, new THREE.BoxGeometry(0.84, 0.18, 0.04), p.matteDarkMetal, 0, 2.01, 0.26, 0, false);
+      addShadowed(cab, new THREE.BoxGeometry(0.18, 0.06, 0.02), p.exitGreenEmissive, -0.22, 2.01, 0.285, 0, false);
+      // Interior stainless top hanger bar + 3 suspended flexible endoscopes
+      addShadowed(cab, new THREE.BoxGeometry(0.72, 0.04, 0.04), p.chrome, 0, 1.76, 0.02, 0, false);
+      [-0.22, 0, 0.22].forEach((sx) => {
+        // Scope control head & hanging flexible insertion tube
+        addShadowed(cab, new THREE.BoxGeometry(0.08, 0.18, 0.08), p.medicalBlue, sx, 1.62, 0.04, 0, false);
+        addShadowed(cab, new THREE.CylinderGeometry(0.018, 0.018, 1.15, 8), p.matteDarkMetal, sx, 0.96, 0.04, 0, false);
+        addShadowed(cab, new THREE.TorusGeometry(0.075, 0.014, 6, 12), p.matteDarkMetal, sx, 0.42, 0.05, 0, false);
+      });
+      // Full-height clear glass front door & vertical chrome handle facing South (+Z)
+      addShadowed(cab, new THREE.BoxGeometry(0.82, 1.72, 0.03), p.glassPanel, 0, 1.06, 0.27, 0, false);
+      addShadowed(cab, new THREE.BoxGeometry(0.03, 0.34, 0.05), p.chrome, 0.34, 1.08, 0.3, 0, false);
+      g.add(cab);
+    });
+    // Clean header sign above the 2 endoscope cabinets
+    const ecTex = createSignTexture('ตู้เครื่องมือส่องกล้อง', 'ENDOSCOPE CABINETS', '#ea580c', '#ffffff', maxAniso);
+    p.disposables.push(ecTex);
+    const ecMat = new THREE.MeshStandardMaterial({ map: ecTex, roughness: 0.35 });
+    p.disposables.push(ecMat);
+    const ecSign = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.26, 0.04), ecMat);
+    ecSign.position.set(0, 2.28, -0.08);
+    g.add(ecSign);
+    return g;
+  }
+
   // 5. ห้องหัตถการ (Procedure & Treatment Room — L-shaped around ห้องซักล้าง)
   if (roomId === 'procedure') {
     // Note center of outer box is (12.8, -6.6); open floor is south half (z > -0.5) and east half (x > 0)
@@ -1130,6 +1167,45 @@ export function populateRoomInterior(
     const stool = createSwivelChair(p, p.medicalTeal);
     stool.position.set(-1.65, 0, 0.25);
     g.add(stool);
+    return g;
+  }
+
+  // 5a. ตู้ผ้า (Clean Linen & Patient Gown Cabinet beside Changing Room 1 & top bench, facing Procedure Room door)
+  if (roomId === 'linen_cabinet') {
+    // Base plinth & tall white hospital linen cabinet carcass backed against top wall (z = -11.5)
+    addShadowed(g, new THREE.BoxGeometry(1.26, 0.08, 0.58), p.matteDarkMetal, 0, 0.04, -0.06);
+    addShadowed(g, new THREE.BoxGeometry(1.24, 1.88, 0.54), p.whiteCabinet, 0, 1.02, -0.06);
+    // Lower closed storage doors & chrome handles
+    addShadowed(g, new THREE.BoxGeometry(0.58, 0.48, 0.03), p.supplyBinWhite, -0.3, 0.34, 0.215);
+    addShadowed(g, new THREE.BoxGeometry(0.58, 0.48, 0.03), p.supplyBinWhite, 0.3, 0.34, 0.215);
+    addShadowed(g, new THREE.BoxGeometry(0.025, 0.14, 0.04), p.chrome, -0.06, 0.44, 0.24, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.025, 0.14, 0.04), p.chrome, 0.06, 0.44, 0.24, 0, false);
+    // Upper recessed interior backing & 3 shelves stocked with neatly folded hospital linens & patient gowns
+    addShadowed(g, new THREE.BoxGeometry(1.12, 1.24, 0.03), p.porcelain, 0, 1.26, -0.29, 0, false);
+    const linenStackMats = [p.medicalTeal, p.porcelain, p.medicalBlue];
+    [0.64, 1.04, 1.44].forEach((sy, rowIdx) => {
+      addShadowed(g, new THREE.BoxGeometry(1.12, 0.025, 0.44), p.brushedSteel, 0, sy, -0.04, 0, false);
+      [-0.36, 0.0, 0.36].forEach((lx, colIdx) => {
+        const stackMat = linenStackMats[(rowIdx + colIdx) % linenStackMats.length];
+        addShadowed(g, new THREE.BoxGeometry(0.28, 0.08, 0.32), stackMat, lx, sy + 0.055, -0.02, 0, false);
+        addShadowed(g, new THREE.BoxGeometry(0.27, 0.08, 0.3), stackMat, lx, sy + 0.14, -0.02, 0, false);
+        addShadowed(g, new THREE.BoxGeometry(0.26, 0.075, 0.29), stackMat, lx, sy + 0.22, -0.02, 0, false);
+      });
+    });
+    // Double clear-glass upper doors facing South (+Z) toward Procedure Room door + chrome handles
+    addShadowed(g, new THREE.BoxGeometry(0.56, 1.28, 0.03), p.glassPanel, -0.3, 1.26, 0.215, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.56, 1.28, 0.03), p.glassPanel, 0.3, 1.26, 0.215, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.03, 1.3, 0.04), p.whiteCabinet, 0, 1.26, 0.215, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.025, 0.28, 0.045), p.chrome, -0.06, 1.18, 0.245, 0, false);
+    addShadowed(g, new THREE.BoxGeometry(0.025, 0.28, 0.045), p.chrome, 0.06, 1.18, 0.245, 0, false);
+    // Top cabinet header sign
+    const lcTex = createSignTexture('ตู้ผ้า', 'CLEAN LINEN', '#0d9488', '#ffffff', maxAniso);
+    p.disposables.push(lcTex);
+    const lcMat = new THREE.MeshStandardMaterial({ map: lcTex, roughness: 0.35 });
+    p.disposables.push(lcMat);
+    const lcSign = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 0.04), lcMat);
+    lcSign.position.set(0, 2.1, -0.04);
+    g.add(lcSign);
     return g;
   }
 
@@ -1171,8 +1247,8 @@ export function populateRoomInterior(
       }
     }
 
-    // Header label plaque above the 5×5 locker bank
-    const lkTex = createSignTexture('ล็อกเกอร์ผู้ป่วย', '5×5 LOCKERS', '#0284c7', '#ffffff', maxAniso);
+    // Header label plaque above the locker bank
+    const lkTex = createSignTexture('ล็อกเกอร์ผู้ป่วย', 'PATIENT LOCKERS', '#0284c7', '#ffffff', maxAniso);
     p.disposables.push(lkTex);
     const lkMat = new THREE.MeshStandardMaterial({ map: lkTex, roughness: 0.35 });
     p.disposables.push(lkMat);
@@ -1401,6 +1477,63 @@ export function populateRoomInterior(
     const plant = createPottedPlant(p);
     plant.position.set(1.25, 0, 1.3);
     g.add(plant);
+    return g;
+  }
+
+  // 8b. ตู้เย็นยาและโต๊ะคอม (Corner Medicine Fridge facing Exam 1 + Computer Desk with back to Exam 1)
+  if (roomId === 'med_fridge_desk') {
+    // 1) Pharmacy / Vaccine Refrigerator at west corner next to door (local x = -0.92, z = -0.26), facing South (+Z) toward Exam 1
+    const fridge = new THREE.Group();
+    fridge.position.set(-0.92, 0, -0.26);
+    addShadowed(fridge, new THREE.BoxGeometry(0.74, 0.08, 0.68), p.matteDarkMetal, 0, 0.04, 0);
+    addShadowed(fridge, new THREE.BoxGeometry(0.72, 1.84, 0.64), p.whiteCabinet, 0, 1.0, 0);
+    // Digital temperature readout header bar (2-8°C) on top front (+Z)
+    addShadowed(fridge, new THREE.BoxGeometry(0.68, 0.22, 0.04), p.medicalBlue, 0, 1.81, 0.31, 0, false);
+    const frTex = createSignTexture('ตู้เย็นยา', '2–8°C PHARMA', '#0284c7', '#ffffff', maxAniso);
+    p.disposables.push(frTex);
+    const frMat = new THREE.MeshStandardMaterial({ map: frTex, roughness: 0.32 });
+    p.disposables.push(frMat);
+    const frSign = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.2), frMat);
+    frSign.position.set(0, 1.81, 0.335);
+    fridge.add(frSign);
+    // Interior refrigerated cabinet recess + 4 stainless shelves stocked with medication boxes
+    addShadowed(fridge, new THREE.BoxGeometry(0.6, 1.46, 0.04), p.porcelain, 0, 0.92, -0.26, 0, false);
+    const medMats = [p.medicalBlue, p.medicalTeal, p.fireRed, p.supplyBinWhite];
+    [0.34, 0.72, 1.1, 1.46].forEach((sy, sIdx) => {
+      addShadowed(fridge, new THREE.BoxGeometry(0.6, 0.025, 0.46), p.brushedSteel, 0, sy, 0.02, 0, false);
+      [-0.18, 0.0, 0.18].forEach((mx, mIdx) => {
+        addShadowed(fridge, new THREE.BoxGeometry(0.14, 0.18, 0.18), medMats[(sIdx + mIdx) % medMats.length], mx, sy + 0.11, 0.05, 0, false);
+      });
+    });
+    // Clear glass door + vertical chrome handle facing South (+Z) toward Exam 1
+    addShadowed(fridge, new THREE.BoxGeometry(0.66, 1.54, 0.03), p.glassPanel, 0, 0.92, 0.32, 0, false);
+    addShadowed(fridge, new THREE.BoxGeometry(0.03, 0.38, 0.05), p.chrome, 0.27, 1.0, 0.35, 0, false);
+    g.add(fridge);
+
+    // 2) Computer Desk immediately next to fridge (local x = +0.48, z = -0.26), backed against z = 2.0 wall
+    // Operator sits on south side facing North (-Z) toward screen -> back to Exam Room 1!
+    const desk = new THREE.Group();
+    desk.position.set(0.48, 0, -0.26);
+    addShadowed(desk, new THREE.BoxGeometry(1.36, 0.05, 0.64), p.warmOak, 0, 0.74, 0);
+    addShadowed(desk, new THREE.BoxGeometry(0.36, 0.68, 0.56), p.whiteCabinet, 0.46, 0.36, 0);
+    addShadowed(desk, new THREE.BoxGeometry(0.05, 0.72, 0.56), p.brushedSteel, -0.64, 0.36, 0);
+    addShadowed(desk, new THREE.BoxGeometry(1.3, 0.46, 0.04), p.whiteCabinet, 0, 0.48, -0.28);
+    // PC Tower under left side of desk
+    addShadowed(desk, new THREE.BoxGeometry(0.2, 0.44, 0.42), p.matteDarkMetal, -0.46, 0.22, -0.04);
+    // LCD Monitor & keyboard facing South (+Z) toward seated user
+    addShadowed(desk, new THREE.BoxGeometry(0.18, 0.02, 0.14), p.matteDarkMetal, -0.05, 0.775, -0.16);
+    addShadowed(desk, new THREE.BoxGeometry(0.04, 0.16, 0.04), p.matteDarkMetal, -0.05, 0.86, -0.18);
+    addShadowed(desk, new THREE.BoxGeometry(0.5, 0.32, 0.03), p.matteDarkMetal, -0.05, 1.02, -0.17);
+    const compScr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.27), p.screenEhr);
+    compScr.position.set(-0.05, 1.02, -0.152);
+    desk.add(compScr);
+    addShadowed(desk, new THREE.BoxGeometry(0.38, 0.016, 0.13), p.matteDarkMetal, -0.05, 0.775, 0.08, 0, false);
+    // Swivel chair on south side facing North (-Z) -> user has back to Exam 1
+    const chair = createSwivelChair(p, p.matteDarkMetal);
+    chair.position.set(-0.05, 0, 0.56);
+    chair.rotation.y = Math.PI;
+    desk.add(chair);
+    g.add(desk);
     return g;
   }
 
@@ -1739,13 +1872,118 @@ export function createCorridorFurnishings(
   });
 
   // 3. Single-row wall-backed waiting chairs along ประตู 2 corridor from ห้องส่องกล้อง to ห้องหัตถการ
-  // Backrests against north outer wall (z = -11.5), facing +Z toward diagnostic rooms
-  [-2.8, 0.6, 4.0, 7.4, 10.8, 14.0].forEach((bx) => {
+  // (3rd bench at x = 4.0 opposite ห้อง X-Ray door removed & replaced with 2 Endoscope Storage Cabinets)
+  [-2.8, 0.6, 7.4, 10.8, 14.0].forEach((bx) => {
     const topBench = createWaitingBench(p, 4, p.medicalTeal);
     topBench.position.set(bx, 0, -11.15);
     topBench.rotation.y = 0;
     furnitureGroup.add(topBench);
   });
+
+  // 3b. Unlabeled wall-facing computer desk INSIDE behind เคาเตอร์ 10 (against inside face of z = 2.0 wall, NOT head_room wall)
+  const c10WallDesk = new THREE.Group();
+  c10WallDesk.position.set(-11.0, 0, 1.6);
+  c10WallDesk.rotation.y = Math.PI;
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(1.36, 0.05, 0.64), p.warmOak, 0, 0.74, 0);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.36, 0.68, 0.56), p.whiteCabinet, 0.46, 0.36, 0);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.05, 0.72, 0.56), p.brushedSteel, -0.64, 0.36, 0);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(1.3, 0.46, 0.04), p.whiteCabinet, 0, 0.48, -0.28);
+  // PC tower under desk + monitor & keyboard facing seated staff so operator faces South (+Z) into the wall
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.2, 0.44, 0.42), p.matteDarkMetal, -0.46, 0.22, -0.04);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.18, 0.02, 0.14), p.matteDarkMetal, -0.05, 0.775, -0.16);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.04, 0.16, 0.04), p.matteDarkMetal, -0.05, 0.86, -0.18);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.5, 0.32, 0.03), p.matteDarkMetal, -0.05, 1.02, -0.17);
+  const c10DeskScr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.27), p.screenEhr);
+  c10DeskScr.position.set(-0.05, 1.02, -0.152);
+  c10WallDesk.add(c10DeskScr);
+  addShadowed(c10WallDesk, new THREE.BoxGeometry(0.38, 0.016, 0.13), p.matteDarkMetal, -0.05, 0.775, 0.08, 0, false);
+  const c10DeskChair = createSwivelChair(p, p.matteDarkMetal);
+  c10DeskChair.position.set(-0.05, 0, 0.56);
+  c10DeskChair.rotation.y = Math.PI;
+  c10WallDesk.add(c10DeskChair);
+  furnitureGroup.add(c10WallDesk);
+
+  // 3c. Long harmonious document table spanning from Exam-1 computer desk (x = -14.20) to Counter 13 (x = -9.85) along z = 2.0 wall
+  // Features alternating clinical document piles and tiered/vertical document shelf organizers
+  const longDocTable = new THREE.Group();
+  longDocTable.position.set(-12.025, 0, 2.4);
+  // Continuous warm oak tabletop matching computer desk & Counter 13 height (0.74m) and depth (0.60m)
+  addShadowed(longDocTable, new THREE.BoxGeometry(4.35, 0.05, 0.6), p.warmOak, 0, 0.74, 0);
+  addShadowed(longDocTable, new THREE.BoxGeometry(4.26, 0.46, 0.04), p.whiteCabinet, 0, 0.48, -0.26);
+  // Brushed steel leg frames & subtle under-table storage pedestal + low archive shelf
+  [-2.12, 0.0, 2.12].forEach((lx) => {
+    addShadowed(longDocTable, new THREE.BoxGeometry(0.05, 0.72, 0.54), p.brushedSteel, lx, 0.36, 0);
+  });
+  addShadowed(longDocTable, new THREE.BoxGeometry(0.44, 0.68, 0.52), p.whiteCabinet, 0.96, 0.36, -0.02);
+  addShadowed(longDocTable, new THREE.BoxGeometry(1.96, 0.035, 0.44), p.whiteCabinet, -1.06, 0.18, -0.04);
+  // Under-table paper ream & blue archive box on lower shelf
+  addShadowed(longDocTable, new THREE.BoxGeometry(0.36, 0.24, 0.3), p.supplyBinBlue, -1.55, 0.32, -0.04);
+  addShadowed(longDocTable, new THREE.BoxGeometry(0.34, 0.2, 0.28), p.supplyBinWhite, -0.65, 0.3, -0.04);
+
+  // Helper: Stacked clinical document pile
+  const addDocPile = (px: number, pz: number, rotY: number, accentMat: THREE.Material) => {
+    const pile = new THREE.Group();
+    pile.position.set(px, 0.765, pz);
+    pile.rotation.y = rotY;
+    addShadowed(pile, new THREE.BoxGeometry(0.24, 0.032, 0.32), p.porcelain, 0, 0.016, 0, 0, false);
+    addShadowed(pile, new THREE.BoxGeometry(0.25, 0.018, 0.33), accentMat, 0.01, 0.04, 0.01, 0.06, false);
+    addShadowed(pile, new THREE.BoxGeometry(0.22, 0.024, 0.3), p.porcelain, -0.01, 0.06, -0.01, -0.05, false);
+    longDocTable.add(pile);
+  };
+
+  // Helper: Multi-tier desktop document tray shelf
+  const addTrayRack = (px: number, pz: number, tiers: number) => {
+    const rack = new THREE.Group();
+    rack.position.set(px, 0.765, pz);
+    const totalH = tiers * 0.105 + 0.04;
+    addShadowed(rack, new THREE.BoxGeometry(0.025, totalH, 0.3), p.matteDarkMetal, -0.17, totalH / 2, 0, 0, false);
+    addShadowed(rack, new THREE.BoxGeometry(0.025, totalH, 0.3), p.matteDarkMetal, 0.17, totalH / 2, 0, 0, false);
+    addShadowed(rack, new THREE.BoxGeometry(0.36, totalH, 0.02), p.matteDarkMetal, 0, totalH / 2, -0.15, 0, false);
+    const folderMats = [p.medicalBlue, p.medicalTeal, p.nurseGreen];
+    for (let t = 0; t < tiers; t++) {
+      const ty = 0.03 + t * 0.105;
+      addShadowed(rack, new THREE.BoxGeometry(0.34, 0.018, 0.31), p.whiteCabinet, 0, ty, 0.01, 0, false);
+      addShadowed(rack, new THREE.BoxGeometry(0.25, 0.028, 0.28), p.porcelain, -0.01, ty + 0.022, 0.02, 0, false);
+      addShadowed(rack, new THREE.BoxGeometry(0.26, 0.014, 0.27), folderMats[t % folderMats.length], 0.01, ty + 0.042, 0.01, 0, false);
+    }
+    longDocTable.add(rack);
+  };
+
+  // Slot 1: Document stack near computer desk
+  addDocPile(-1.74, 0.03, 0.08, p.medicalBlue);
+  addDocPile(-1.46, -0.04, -0.1, p.medicalTeal);
+
+  // Slot 2: 3-tier document tray shelf
+  addTrayRack(-1.02, -0.06, 3);
+
+  // Slot 3: Alternating loose clinical charts & forms
+  addDocPile(-0.46, 0.04, -0.06, p.nurseGreen);
+  addDocPile(-0.18, -0.03, 0.12, p.medicalBlue);
+
+  // Slot 4: Upright ring-binder & file organizer shelf
+  const binderShelf = new THREE.Group();
+  binderShelf.position.set(0.38, 0.765, -0.1);
+  addShadowed(binderShelf, new THREE.BoxGeometry(0.7, 0.025, 0.28), p.whiteCabinet, 0, 0.012, 0, 0, false);
+  addShadowed(binderShelf, new THREE.BoxGeometry(0.7, 0.34, 0.025), p.whiteCabinet, 0, 0.18, -0.13, 0, false);
+  addShadowed(binderShelf, new THREE.BoxGeometry(0.025, 0.34, 0.28), p.whiteCabinet, -0.34, 0.18, 0, 0, false);
+  addShadowed(binderShelf, new THREE.BoxGeometry(0.025, 0.34, 0.28), p.whiteCabinet, 0.34, 0.18, 0, 0, false);
+  const binderMats = [p.medicalBlue, p.medicalTeal, p.whiteCabinet, p.nurseGreen, p.medicalBlue, p.medicalTeal];
+  binderMats.forEach((bm, idx) => {
+    const bx = -0.25 + idx * 0.1;
+    addShadowed(binderShelf, new THREE.BoxGeometry(0.072, 0.3, 0.24), bm, bx, 0.175, 0.01, 0, false);
+    addShadowed(binderShelf, new THREE.BoxGeometry(0.048, 0.08, 0.01), p.porcelain, bx, 0.22, 0.132, 0, false);
+  });
+  longDocTable.add(binderShelf);
+
+  // Slot 5: Staggered document stacks + pen holder cup
+  addDocPile(1.04, 0.03, 0.07, p.medicalTeal);
+  addDocPile(1.32, -0.03, -0.09, p.nurseGreen);
+  addShadowed(longDocTable, new THREE.CylinderGeometry(0.04, 0.036, 0.11, 10), p.matteDarkMetal, 1.48, 0.82, -0.14, 0, false);
+
+  // Slot 6: 2-tier document tray shelf right next to Counter 13
+  addTrayRack(1.82, -0.06, 2);
+
+  furnitureGroup.add(longDocTable);
 
   // Helper to build a double-sided overhead hanging architectural sign
   const createOverheadSign = (
