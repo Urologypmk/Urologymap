@@ -1044,6 +1044,114 @@ export function populateRoomInterior(
     const stool = createSwivelChair(p, p.medicalTeal);
     stool.position.set(-0.3, 0, -0.95);
     g.add(stool);
+
+    // Endoscopy room staff member: short & stout build, glasses, black-and-white curly hair, green surgical scrubs
+    const staff = new THREE.Group();
+    staff.position.set(0.62, 0, 0.92);
+    staff.rotation.y = Math.PI - 0.3;
+
+    const scrubGreenMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78, metalness: 0.02 });
+    const scrubTrimMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8, metalness: 0.02 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.68, metalness: 0.02 });
+    const hairBlackMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.88, metalness: 0.02 });
+    const hairWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85, metalness: 0.02 });
+    const hairSaltMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.86, metalness: 0.02 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.55 });
+    p.disposables.push(scrubGreenMat, scrubTrimMat, skinMat, hairBlackMat, hairWhiteMat, hairSaltMat, frameMat);
+
+    // Shoes (medical clogs)
+    [-0.135, 0.135].forEach((sx) => {
+      const shoe = addShadowed(staff, new THREE.BoxGeometry(0.14, 0.09, 0.22), p.matteDarkMetal, sx, 0.045, 0.03);
+      shoe.scale.set(1, 1, 1);
+      // Short stout green scrub trouser legs
+      addShadowed(staff, new THREE.CylinderGeometry(0.105, 0.095, 0.4, 14), scrubGreenMat, sx, 0.29, 0);
+    });
+
+    // Plump rounded torso in green scrubs (short & chubby silhouette)
+    const belly = addShadowed(staff, new THREE.SphereGeometry(0.32, 20, 16), scrubGreenMat, 0, 0.72, 0.02);
+    belly.scale.set(1.06, 0.94, 0.95);
+    // Scrub tunic lower hem & rounded upper shoulders
+    addShadowed(staff, new THREE.CylinderGeometry(0.31, 0.34, 0.26, 18), scrubGreenMat, 0, 0.57, 0.01);
+    const shoulders = addShadowed(staff, new THREE.SphereGeometry(0.28, 16, 12), scrubGreenMat, 0, 0.91, 0);
+    shoulders.scale.set(1.12, 0.52, 0.82);
+    // Crisp darker-green V-neck collar & chest ID badge
+    addShadowed(staff, new THREE.BoxGeometry(0.14, 0.08, 0.05), scrubTrimMat, 0, 0.96, 0.22, 0, false);
+    addShadowed(staff, new THREE.BoxGeometry(0.08, 0.1, 0.015), p.porcelain, 0.14, 0.85, 0.29, -0.18, false);
+    addShadowed(staff, new THREE.BoxGeometry(0.075, 0.025, 0.018), p.medicalBlue, 0.14, 0.885, 0.295, -0.18, false);
+
+    // Short chubby arms (green scrub short sleeves + skin forearms & hands)
+    [-1, 1].forEach((side) => {
+      const sleeve = addShadowed(staff, new THREE.CylinderGeometry(0.085, 0.08, 0.22, 12), scrubGreenMat, side * 0.35, 0.84, 0.02);
+      sleeve.rotation.z = side * 0.34;
+      const forearm = addShadowed(staff, new THREE.CylinderGeometry(0.062, 0.056, 0.22, 12), skinMat, side * 0.41, 0.67, 0.08);
+      forearm.rotation.z = side * 0.16;
+      forearm.rotation.x = -0.32;
+      addShadowed(staff, new THREE.SphereGeometry(0.06, 10, 10), skinMat, side * 0.42, 0.56, 0.14);
+    });
+    // Small clinical chart clipboard in right hand
+    addShadowed(staff, new THREE.BoxGeometry(0.2, 0.26, 0.02), p.medicalBlue, -0.34, 0.6, 0.24, 0.35, false);
+    addShadowed(staff, new THREE.BoxGeometry(0.16, 0.21, 0.024), p.porcelain, -0.34, 0.6, 0.245, 0.35, false);
+
+    // Neck & round friendly head (total character height ~1.42m)
+    addShadowed(staff, new THREE.CylinderGeometry(0.085, 0.105, 0.1, 12), skinMat, 0, 1.03, 0);
+    const head = addShadowed(staff, new THREE.SphereGeometry(0.185, 20, 16), skinMat, 0, 1.19, 0);
+    head.scale.set(1.03, 0.96, 1.0);
+    // Ears & cute small nose
+    addShadowed(staff, new THREE.SphereGeometry(0.04, 10, 8), skinMat, -0.185, 1.18, -0.01);
+    addShadowed(staff, new THREE.SphereGeometry(0.04, 10, 8), skinMat, 0.185, 1.18, -0.01);
+    addShadowed(staff, new THREE.SphereGeometry(0.028, 10, 8), skinMat, 0, 1.16, 0.185, 0, false);
+    // Eyes behind glasses
+    addShadowed(staff, new THREE.SphereGeometry(0.018, 8, 8), frameMat, -0.068, 1.2, 0.168, 0, false);
+    addShadowed(staff, new THREE.SphereGeometry(0.018, 8, 8), frameMat, 0.068, 1.2, 0.168, 0, false);
+
+    // Eyeglasses (distinct dark rims, lenses, nose bridge & side temples)
+    [-0.068, 0.068].forEach((gx) => {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 8, 18), frameMat);
+      rim.position.set(gx, 1.2, 0.182);
+      staff.add(rim);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.046, 16), p.glassPanel);
+      lens.position.set(gx, 1.2, 0.18);
+      staff.add(lens);
+    });
+    addShadowed(staff, new THREE.BoxGeometry(0.036, 0.014, 0.014), frameMat, 0, 1.205, 0.184, 0, false);
+    addShadowed(staff, new THREE.BoxGeometry(0.012, 0.014, 0.18), frameMat, -0.125, 1.205, 0.095, 0, false);
+    addShadowed(staff, new THREE.BoxGeometry(0.012, 0.014, 0.18), frameMat, 0.125, 1.205, 0.095, 0, false);
+
+    // Salt-and-pepper curly hair (fluffy cluster of alternating black & white curls on top, sides & back)
+    const curls: [number, number, number, number, number][] = [
+      // [x, y, z, radius, colorIdx: 0=black, 1=white, 2=saltGray]
+      [0.0, 1.38, 0.02, 0.072, 0],
+      [-0.08, 1.36, 0.07, 0.066, 1],
+      [0.09, 1.36, 0.06, 0.066, 0],
+      [-0.15, 1.31, 0.03, 0.064, 0],
+      [0.15, 1.31, 0.03, 0.064, 1],
+      [0.0, 1.35, 0.11, 0.062, 1],
+      [-0.07, 1.32, 0.13, 0.056, 0],
+      [0.08, 1.32, 0.12, 0.058, 2],
+      [-0.17, 1.24, -0.03, 0.062, 1],
+      [0.17, 1.24, -0.03, 0.062, 0],
+      [-0.14, 1.33, -0.06, 0.068, 2],
+      [0.14, 1.33, -0.06, 0.068, 0],
+      [0.0, 1.37, -0.08, 0.072, 1],
+      [-0.07, 1.34, -0.13, 0.068, 0],
+      [0.07, 1.34, -0.13, 0.068, 1],
+      [-0.15, 1.26, -0.11, 0.066, 0],
+      [0.15, 1.26, -0.11, 0.066, 1],
+      [0.0, 1.27, -0.16, 0.07, 0],
+      [-0.09, 1.22, -0.16, 0.064, 1],
+      [0.09, 1.22, -0.16, 0.064, 0],
+      [-0.15, 1.17, -0.12, 0.058, 2],
+      [0.15, 1.17, -0.12, 0.058, 0],
+      [0.0, 1.17, -0.17, 0.062, 1],
+      [-0.08, 1.14, -0.15, 0.055, 0],
+      [0.08, 1.14, -0.15, 0.055, 1],
+    ];
+    const curlMats = [hairBlackMat, hairWhiteMat, hairSaltMat];
+    curls.forEach(([cxp, cyp, czp, cr, ci]) => {
+      addShadowed(staff, new THREE.SphereGeometry(cr, 10, 8), curlMats[ci], cxp, cyp, czp);
+    });
+
+    g.add(staff);
     return g;
   }
 

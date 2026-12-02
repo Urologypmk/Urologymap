@@ -484,6 +484,39 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.68, 1.38, 0.56, M.white, -1.7, 0.69, -0.75);
         addBox(g, 0.62, 0.44, 0.05, M.screen, -1.7, 1.64, -0.72);
         addBox(g, 0.6, 0.85, 0.44, M.steel, 1.5, 0.42, -0.6);
+        // Short & stout endoscopy staff with glasses, black-and-white curly hair, and green scrubs
+        const st = new THREE.Group(); st.position.set(0.62, 0, 0.92); st.rotation.y = Math.PI - 0.3;
+        const scMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 });
+        const skMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.68 });
+        const hBk = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.88 });
+        const hWh = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+        const frMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.55 });
+        const addSph = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; st.add(m);
+        };
+        [-0.135, 0.135].forEach((sx) => {
+          addBox(st, 0.14, 0.09, 0.22, M.darkMetal, sx, 0.045, 0.03);
+          const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.4, 12), scMat);
+          lg.position.set(sx, 0.29, 0); lg.castShadow = true; st.add(lg);
+        });
+        addSph(0.32, scMat, 0, 0.72, 0.02, 1.06, 0.94, 0.95);
+        const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.26, 16), scMat); tn.position.set(0, 0.57, 0.01); st.add(tn);
+        addSph(0.28, scMat, 0, 0.91, 0, 1.12, 0.52, 0.82);
+        [-1, 1].forEach((s) => {
+          const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.22, 10), scMat);
+          sl.position.set(s * 0.35, 0.84, 0.02); sl.rotation.z = s * 0.34; st.add(sl);
+          const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.054, 0.22, 10), skMat);
+          fa.position.set(s * 0.41, 0.67, 0.08); fa.rotation.z = s * 0.16; fa.rotation.x = -0.32; st.add(fa);
+        });
+        addSph(0.185, skMat, 0, 1.19, 0, 1.03, 0.96, 1);
+        [-0.068, 0.068].forEach((gx) => {
+          const rm = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 8, 16), frMat);
+          rm.position.set(gx, 1.2, 0.182); st.add(rm);
+        });
+        addBox(st, 0.036, 0.014, 0.014, frMat, 0, 1.205, 0.184);
+        [[0,1.38,0.02,0.072,0],[-0.08,1.36,0.07,0.066,1],[0.09,1.36,0.06,0.066,0],[-0.15,1.31,0.03,0.064,0],[0.15,1.31,0.03,0.064,1],[0,1.35,0.11,0.062,1],[-0.17,1.24,-0.03,0.062,1],[0.17,1.24,-0.03,0.062,0],[0,1.37,-0.08,0.072,1],[-0.08,1.34,-0.13,0.068,0],[0.08,1.34,-0.13,0.068,1],[-0.15,1.26,-0.11,0.066,0],[0.15,1.26,-0.11,0.066,1],[0,1.27,-0.16,0.07,0],[-0.09,1.22,-0.16,0.064,1],[0.09,1.22,-0.16,0.064,0],[0,1.17,-0.17,0.062,1]].forEach(([x,y,z,r,c]) => addSph(r, c ? hWh : hBk, x, y, z));
+        g.add(st);
       } else if (id === 'xray') {
         addBox(g, 2.1, 0.74, 0.8, M.darkMetal, -0.2, 0.37, 0.1);
         addBox(g, 2.5, 0.08, 0.12, M.steel, -0.2, 2.35, 0.1);
