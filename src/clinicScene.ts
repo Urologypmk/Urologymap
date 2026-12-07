@@ -647,7 +647,7 @@ export function createClinicScene(
 
   // Corridor waiting benches (Counter 10, back-to-back Exam 3-6, Door 2 wall row), Entrance 1/2 & Fire Exit signs
   const { furnitureGroup: corridorFurnitureGroup, signsGroup: corridorSignsGroup } =
-    createCorridorFurnishings(palette, maxAniso);
+    createCorridorFurnishings(palette, maxAniso, roomActorUpdaters);
   scene.add(corridorFurnitureGroup);
   scene.add(corridorSignsGroup);
 

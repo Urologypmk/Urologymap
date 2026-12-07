@@ -534,12 +534,13 @@ export function buildStandaloneHtml(): string {
       });
     }
 
-    function makeSeatedNurse(phase = 0) {
+    function makeSeatedNurse(phase = 0, hasGlasses = false, capStripes = 1) {
       const n = new THREE.Group();
       const uMat = new THREE.MeshStandardMaterial({ color: 0xf4f5fb, roughness: 0.62, side: THREE.DoubleSide });
       const bMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, side: THREE.DoubleSide });
       const skMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.65 });
       const hrMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.5 });
+      const frMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.55 });
       const addS = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
         const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
         m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
@@ -578,20 +579,85 @@ export function buildStandaloneHtml(): string {
       head.position.set(0, 0.57, 0.02);
       upperBody.add(head);
       addS(head, 0.142, skMat, 0, 0, 0, 0.96, 1.02, 0.98);
+      if (hasGlasses) {
+        [-0.048, 0.048].forEach((gx) => {
+          const rm = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0055, 8, 16), frMat);
+          rm.position.set(gx, 0.012, 0.14); head.add(rm);
+          addBox(head, 0.006, 0.007, 0.13, frMat, Math.sign(gx) * 0.088, 0.012, 0.075);
+        });
+        addBox(head, 0.026, 0.007, 0.007, frMat, 0, 0.014, 0.142);
+      }
       addS(head, 0.15, hrMat, 0, 0.015, -0.028, 1, 1, 1.03);
       addS(head, 0.075, hrMat, 0, -0.03, -0.185, 1.08, 0.92, 0.85);
-      // Iconic arched white Thai nurse cap with black stripe (ear-to-ear arch)
+      // Iconic arched white Thai nurse cap with 1 or 2 black stripes (ear-to-ear arch)
       const cg = new THREE.Group(); cg.position.set(0, 0.02, -0.025); cg.rotation.x = -0.26;
       const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.184, 0.115, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), uMat);
       arch.rotation.x = -Math.PI / 2; cg.add(arch);
       const back = new THREE.Mesh(new THREE.SphereGeometry(0.166, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), uMat);
       back.position.set(0, 0.005, -0.045); back.scale.set(1.02, 1.02, 0.45); cg.add(back);
-      const stp = new THREE.Mesh(new THREE.CylinderGeometry(0.181, 0.185, 0.026, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
-      stp.position.set(0, 0.002, 0.032); stp.rotation.x = -Math.PI / 2; cg.add(stp);
+      if (capStripes === 2) {
+        const stp1 = new THREE.Mesh(new THREE.CylinderGeometry(0.1818, 0.1858, 0.017, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
+        stp1.position.set(0, 0.002, 0.039); stp1.rotation.x = -Math.PI / 2; cg.add(stp1);
+        const stp2 = new THREE.Mesh(new THREE.CylinderGeometry(0.1766, 0.1806, 0.017, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
+        stp2.position.set(0, 0.002, 0.006); stp2.rotation.x = -Math.PI / 2; cg.add(stp2);
+      } else {
+        const stp = new THREE.Mesh(new THREE.CylinderGeometry(0.181, 0.185, 0.026, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
+        stp.position.set(0, 0.002, 0.032); stp.rotation.x = -Math.PI / 2; cg.add(stp);
+      }
       head.add(cg);
 
       addDeskAnim({ upperBody, head, leftArm, rightArm }, phase, 'counter');
       return n;
+    }
+
+    function makeSeatedYellowStaff(phase = 0, hasGlasses = false) {
+      const fs = new THREE.Group();
+      const yTop = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.72 });
+      const ySk = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78 });
+      const fSkin = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66 });
+      const fHair = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52 });
+      const frMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.55 });
+      const addFSph = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+        m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
+      };
+      [-0.075, 0.075].forEach((lx) => {
+        addBox(fs, 0.085, 0.055, 0.17, M.darkMetal, lx, 0.028, 0.31);
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.32, 10), fSkin);
+        lg.position.set(lx, 0.21, 0.26); fs.add(lg);
+      });
+      addBox(fs, 0.32, 0.13, 0.36, ySk, 0, 0.56, 0.09);
+      const skF = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.24, 14), ySk);
+      skF.position.set(0, 0.43, 0.23); skF.scale.set(1.12, 1, 0.72); fs.add(skF);
+      const fUpper = new THREE.Group(); fUpper.position.set(0, 0.62, -0.01); fs.add(fUpper);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.12, 0.36, 14), yTop);
+      tr.position.set(0, 0.2, 0); tr.scale.set(1.18, 1, 0.84); tr.castShadow = true; fUpper.add(tr);
+      addFSph(fUpper, 0.14, yTop, 0, 0.35, 0, 1.32, 0.48, 0.78);
+      const makeFArm = (s) => {
+        const arm = new THREE.Group(); arm.position.set(s * 0.19, 0.32, 0.01);
+        addFSph(arm, 0.068, yTop, 0, -0.01, 0.01, 0.92, 1.15, 0.95);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.22, 8), fSkin);
+        fa.position.set(-s * 0.03, -0.155, 0.17); fa.rotation.x = Math.PI / 2 - 0.12; fa.rotation.z = s * 0.28; arm.add(fa);
+        fUpper.add(arm); return arm;
+      };
+      const fLeftArm = makeFArm(-1);
+      const fRightArm = makeFArm(1);
+      const fHead = new THREE.Group(); fHead.position.set(0, 0.57, 0.02); fUpper.add(fHead);
+      addFSph(fHead, 0.142, fSkin, 0, 0, 0, 0.96, 1.02, 0.98);
+      if (hasGlasses) {
+        [-0.048, 0.048].forEach((gx) => {
+          const rm = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0055, 8, 16), frMat);
+          rm.position.set(gx, 0.012, 0.14); fHead.add(rm);
+          addBox(fHead, 0.006, 0.007, 0.13, frMat, Math.sign(gx) * 0.088, 0.012, 0.075);
+        });
+        addBox(fHead, 0.026, 0.007, 0.007, frMat, 0, 0.014, 0.142);
+      }
+      addFSph(fHead, 0.15, fHair, 0, 0.02, -0.028, 1.0, 1.02, 1.03);
+      const hTie = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 8, 14), yTop);
+      hTie.position.set(0, 0.02, -0.155); hTie.rotation.x = 0.25; fHead.add(hTie);
+      addFSph(fHead, 0.082, fHair, 0, 0.025, -0.205, 1.05, 0.96, 0.88);
+      addDeskAnim({ upperBody: fUpper, head: fHead, leftArm: fLeftArm, rightArm: fRightArm }, phase, 'counter');
+      return fs;
     }
 
     const skinPalette = [0xf4c8a6, 0xe8b58f, 0xd8a07a, 0xf2c29d];
@@ -1079,10 +1145,11 @@ export function buildStandaloneHtml(): string {
           const sign = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.06), makeSignMat(idx === 0 ? 'ช่อง 2' : 'ช่อง 1', idx === 0 ? 'WINDOW 2' : 'WINDOW 1', '#15803d', '#ffffff'));
           sign.position.set(bx, 2.34, -3.25); g.add(sign);
           addBox(g, 0.46, 0.3, 0.04, M.screen, bx + 0.55, 1.2, -2.79);
-          // Chair & seated Thai nurse at Window 2 & Window 1
+          // Window 2 (west): Thai nurse; Window 1 (east): Yellow-uniform female staff
           addBox(g, 0.44, 0.08, 0.44, M.green, bx, 0.46, -1.99);
           addBox(g, 0.42, 0.44, 0.06, M.green, bx, 0.72, -1.79);
-          const nr = makeSeatedNurse(idx * 1.65); nr.position.set(bx, 0, -2.01); nr.rotation.y = Math.PI; g.add(nr);
+          const ws = idx === 0 ? makeSeatedNurse(0.4) : makeSeatedYellowStaff(2.5, false);
+          ws.position.set(bx, 0, -2.01); ws.rotation.y = Math.PI; g.add(ws);
         });
       } else if (id === 'side_counter') {
         addBox(g, 0.86, 0.92, 3.52, M.white, 0.04, 0.46, 0);
@@ -1098,7 +1165,9 @@ export function buildStandaloneHtml(): string {
           addBox(g, 0.04, 0.3, 0.46, M.screen, -0.02, 1.18, sz + 0.36);
           addBox(g, 0.44, 0.08, 0.44, M.green, -0.82, 0.46, sz);
           addBox(g, 0.06, 0.44, 0.42, M.green, -1.02, 0.72, sz);
-          const nr10 = makeSeatedNurse(3.1 + sIdx * 1.45); nr10.position.set(-0.8, 0, sz); nr10.rotation.y = Math.PI / 2; g.add(nr10);
+          const isCornerDeskNurse = sz > 0;
+          const nr10 = makeSeatedNurse(3.1 + sIdx * 1.45, isCornerDeskNurse, isCornerDeskNurse ? 2 : 1);
+          nr10.position.set(-0.8, 0, sz); nr10.rotation.y = Math.PI / 2; g.add(nr10);
         });
       } else if (id === 'counter13') {
         addBox(g, 0.68, 0.05, 1.44, M.oak, 0.18, 0.74, 0);
@@ -1107,6 +1176,10 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.04, 0.28, 0.44, M.screen, 0.26, 0.98, 0.24);
         const s13 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), makeSignMat('เคาเตอร์ 13', 'DESK 13', '#15803d', '#ffffff'));
         s13.position.set(0.46, 0.92, -0.34); g.add(s13);
+        addBox(g, 0.44, 0.08, 0.44, M.green, -0.42, 0.46, -0.05);
+        addBox(g, 0.06, 0.44, 0.42, M.green, -0.62, 0.72, -0.05);
+        const fs13 = makeSeatedYellowStaff(3.4, true);
+        fs13.position.set(-0.4, 0, -0.05); fs13.rotation.y = Math.PI / 2; g.add(fs13);
       } else if (id === 'counter12') {
         addBox(g, 0.68, 0.05, 1.44, M.oak, 0.18, 0.74, 0);
         addBox(g, 0.05, 0.68, 1.38, M.white, 0.49, 0.36, 0);
@@ -1117,44 +1190,8 @@ export function buildStandaloneHtml(): string {
         // Swivel chair + animated seated female staff (hair tied back in bun, yellow blouse & skirt)
         addBox(g, 0.44, 0.08, 0.44, M.green, -0.42, 0.46, -0.05);
         addBox(g, 0.06, 0.44, 0.42, M.green, -0.62, 0.72, -0.05);
-        const fs = new THREE.Group(); fs.position.set(-0.4, 0, -0.05); fs.rotation.y = Math.PI / 2;
-        const yTop = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.72 });
-        const ySk = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78 });
-        const fSkin = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66 });
-        const fHair = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52 });
-        const addFSph = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
-          const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
-          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
-        };
-        [-0.075, 0.075].forEach((lx) => {
-          addBox(fs, 0.085, 0.055, 0.17, M.darkMetal, lx, 0.028, 0.31);
-          const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.32, 10), fSkin);
-          lg.position.set(lx, 0.21, 0.26); fs.add(lg);
-        });
-        addBox(fs, 0.32, 0.13, 0.36, ySk, 0, 0.56, 0.09);
-        const skF = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.24, 14), ySk);
-        skF.position.set(0, 0.43, 0.23); skF.scale.set(1.12, 1, 0.72); fs.add(skF);
-        const fUpper = new THREE.Group(); fUpper.position.set(0, 0.62, -0.01); fs.add(fUpper);
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.12, 0.36, 14), yTop);
-        tr.position.set(0, 0.2, 0); tr.scale.set(1.18, 1, 0.84); tr.castShadow = true; fUpper.add(tr);
-        addFSph(fUpper, 0.14, yTop, 0, 0.35, 0, 1.32, 0.48, 0.78);
-        const makeFArm = (s) => {
-          const arm = new THREE.Group(); arm.position.set(s * 0.19, 0.32, 0.01);
-          addFSph(arm, 0.068, yTop, 0, -0.01, 0.01, 0.92, 1.15, 0.95);
-          const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.22, 8), fSkin);
-          fa.position.set(-s * 0.03, -0.155, 0.17); fa.rotation.x = Math.PI / 2 - 0.12; fa.rotation.z = s * 0.28; arm.add(fa);
-          fUpper.add(arm); return arm;
-        };
-        const fLeftArm = makeFArm(-1);
-        const fRightArm = makeFArm(1);
-        const fHead = new THREE.Group(); fHead.position.set(0, 0.57, 0.02); fUpper.add(fHead);
-        addFSph(fHead, 0.142, fSkin, 0, 0, 0, 0.96, 1.02, 0.98);
-        addFSph(fHead, 0.15, fHair, 0, 0.02, -0.028, 1.0, 1.02, 1.03);
-        const hTie = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 8, 14), yTop);
-        hTie.position.set(0, 0.02, -0.155); hTie.rotation.x = 0.25; fHead.add(hTie);
-        addFSph(fHead, 0.082, fHair, 0, 0.025, -0.205, 1.05, 0.96, 0.88);
-        addDeskAnim({ upperBody: fUpper, head: fHead, leftArm: fLeftArm, rightArm: fRightArm }, 2.3, 'counter');
-        g.add(fs);
+        const fs = makeSeatedYellowStaff(2.3, false);
+        fs.position.set(-0.4, 0, -0.05); fs.rotation.y = Math.PI / 2; g.add(fs);
       } else if (id === 'bp_station') {
         addBox(g, 0.74, 0.05, 2.3, M.oak, 0.88, 0.74, 0.15);
         [-0.45, 0.72].forEach((bz) => {
@@ -1326,6 +1363,8 @@ export function buildStandaloneHtml(): string {
     addBox(c10Desk, 0.36, 0.68, 0.56, M.white, 0.46, 0.36, 0);
     addBox(c10Desk, 0.48, 0.3, 0.04, M.screen, -0.05, 1.02, -0.17);
     addBox(c10Desk, 0.44, 0.45, 0.42, M.darkMetal, -0.05, 0.32, 0.56);
+    const c10DeskStaff = makeSeatedYellowStaff(4.15, false);
+    c10DeskStaff.position.set(-0.05, 0, 0.54); c10DeskStaff.rotation.y = Math.PI; c10Desk.add(c10DeskStaff);
     scene.add(c10Desk);
     // Long harmonious document table from Exam-1 computer desk (-14.20) to Counter 13 (-9.85) along z = 2.0 wall
     const longDoc = new THREE.Group(); longDoc.position.set(-12.025, 0, 2.4);

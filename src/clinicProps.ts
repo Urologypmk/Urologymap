@@ -939,13 +939,21 @@ export function createUltrasoundMachine(p: MaterialPalette): THREE.Group {
   return g;
 }
 
-/** Stylized Seated Thai Registered Nurse (crisp white lapel uniform + arched white cap with black stripe, articulated) */
+export interface SeatedNurseOptions {
+  hasGlasses?: boolean;
+  capStripes?: 1 | 2;
+}
+
+/** Stylized Seated Thai Registered Nurse (crisp white lapel uniform + arched white cap with 1 or 2 black stripes, articulated) */
 export function createSeatedNurse(
   p: MaterialPalette,
   actorUpdaters?: ActorUpdater[],
   phaseOffset = 0,
+  options?: SeatedNurseOptions,
 ): THREE.Group {
   const g = new THREE.Group();
+  const hasGlasses = options?.hasGlasses ?? false;
+  const capStripes = options?.capStripes ?? 1;
 
   const uniformMat = new THREE.MeshStandardMaterial({
     color: 0xf4f5fb,
@@ -967,7 +975,15 @@ export function createSeatedNurse(
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.65, metalness: 0.02 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.5, metalness: 0.06 });
   const smileMat = new THREE.MeshStandardMaterial({ color: 0xd96b6b, roughness: 0.5 });
-  p.disposables.push(uniformMat, uniformShadeMat, capBlackStripeMat, skinMat, hairMat, smileMat);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.55 });
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: 0xe0f2fe,
+    roughness: 0.1,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.28,
+  });
+  p.disposables.push(uniformMat, uniformShadeMat, capBlackStripeMat, skinMat, hairMat, smileMat, frameMat, lensMat);
 
   // White nurse shoes & lower legs
   [-0.075, 0.075].forEach((lx) => {
@@ -1035,6 +1051,17 @@ export function createSeatedNurse(
   addShadowed(head, new THREE.SphereGeometry(0.025, 8, 8), skinMat, -0.135, 0.12, 0);
   addShadowed(head, new THREE.SphereGeometry(0.025, 8, 8), skinMat, 0.135, 0.12, 0);
 
+  if (hasGlasses) {
+    [-0.048, 0.048].forEach((gx) => {
+      addShadowed(head, new THREE.TorusGeometry(0.036, 0.0055, 8, 18), frameMat, gx, 0.142, 0.148, 0, false);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.033, 14), lensMat);
+      lens.position.set(gx, 0.142, 0.147);
+      head.add(lens);
+      addShadowed(head, new THREE.BoxGeometry(0.006, 0.007, 0.135), frameMat, Math.sign(gx) * 0.088, 0.142, 0.082, 0, false);
+    });
+    addShadowed(head, new THREE.BoxGeometry(0.026, 0.007, 0.007), frameMat, 0, 0.144, 0.15, 0, false);
+  }
+
   const hairCap = addShadowed(head, new THREE.SphereGeometry(0.15, 20, 16), hairMat, 0, 0.145, -0.018);
   hairCap.scale.set(1.0, 1.0, 1.03);
   const bangL = addShadowed(head, new THREE.SphereGeometry(0.072, 12, 10), hairMat, -0.072, 0.22, 0.075);
@@ -1061,17 +1088,147 @@ export function createSeatedNurse(
   capBack.position.set(0, 0.005, -0.045);
   capBack.scale.set(1.02, 1.02, 0.45);
   capGroup.add(capBack);
-  const capStripe = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.181, 0.185, 0.026, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
-    capBlackStripeMat,
-  );
-  capStripe.position.set(0, 0.002, 0.032);
-  capStripe.rotation.x = -Math.PI / 2;
-  capGroup.add(capStripe);
+
+  if (capStripes === 2) {
+    // Two distinct parallel black velvet stripes across the arched white nurse cap
+    const stripeFront = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1818, 0.1858, 0.017, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
+      capBlackStripeMat,
+    );
+    stripeFront.position.set(0, 0.002, 0.039);
+    stripeFront.rotation.x = -Math.PI / 2;
+    capGroup.add(stripeFront);
+
+    const stripeBack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1766, 0.1806, 0.017, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
+      capBlackStripeMat,
+    );
+    stripeBack.position.set(0, 0.002, 0.006);
+    stripeBack.rotation.x = -Math.PI / 2;
+    capGroup.add(stripeBack);
+  } else {
+    const capStripe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.181, 0.185, 0.026, 24, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
+      capBlackStripeMat,
+    );
+    capStripe.position.set(0, 0.002, 0.032);
+    capStripe.rotation.x = -Math.PI / 2;
+    capGroup.add(capStripe);
+  }
   head.add(capGroup);
 
   attachSeatedWorkAnimation({ upperBody, head, leftArm, rightArm }, phaseOffset, actorUpdaters, 'desk');
   return g;
+}
+
+/** Stylized Seated Female Clinic Staff in Yellow Blouse & Skirt with Hair Bun (optional glasses, articulated) */
+export function createSeatedYellowStaff(
+  p: MaterialPalette,
+  actorUpdaters?: ActorUpdater[],
+  phaseOffset = 0,
+  options?: { hasGlasses?: boolean },
+): THREE.Group {
+  const fStaff = new THREE.Group();
+  const hasGlasses = options?.hasGlasses ?? false;
+
+  const yellowTopMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.72, metalness: 0.02 });
+  const yellowSkirtMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78, metalness: 0.02 });
+  const waistRibbonMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.65, metalness: 0.04 });
+  const fSkinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66, metalness: 0.02 });
+  const fHairMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52, metalness: 0.06 });
+  const fShoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.1 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.55 });
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: 0xe0f2fe,
+    roughness: 0.1,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.28,
+  });
+  p.disposables.push(yellowTopMat, yellowSkirtMat, waistRibbonMat, fSkinMat, fHairMat, fShoeMat, frameMat, lensMat);
+
+  // Flat shoes & lower legs under desk
+  [-0.075, 0.075].forEach((lx) => {
+    addShadowed(fStaff, new THREE.BoxGeometry(0.085, 0.055, 0.17), fShoeMat, lx, 0.028, 0.31);
+    addShadowed(fStaff, new THREE.CylinderGeometry(0.046, 0.038, 0.32, 12), fSkinMat, lx, 0.21, 0.26);
+  });
+
+  // Yellow skirt seated on cushion & draping over knees
+  addShadowed(fStaff, new THREE.BoxGeometry(0.32, 0.13, 0.36), yellowSkirtMat, 0, 0.56, 0.09);
+  const skirtFront = addShadowed(fStaff, new THREE.CylinderGeometry(0.145, 0.175, 0.24, 16), yellowSkirtMat, 0, 0.43, 0.23);
+  skirtFront.scale.set(1.12, 1, 0.72);
+  const belt = addShadowed(fStaff, new THREE.CylinderGeometry(0.132, 0.142, 0.045, 16), waistRibbonMat, 0, 0.635, -0.01);
+  belt.scale.set(1.15, 1, 0.86);
+
+  // Articulated upper body pivot at waist (y = 0.64)
+  const fUpper = new THREE.Group();
+  fUpper.position.set(0, 0.64, 0);
+  fStaff.add(fUpper);
+
+  // Fitted yellow blouse torso + crisp collar & ID badge
+  const torso = addShadowed(fUpper, new THREE.CylinderGeometry(0.125, 0.12, 0.36, 16), yellowTopMat, 0, 0.18, -0.01);
+  torso.scale.set(1.18, 1, 0.84);
+  const sh = addShadowed(fUpper, new THREE.SphereGeometry(0.14, 14, 12), yellowTopMat, 0, 0.33, -0.01);
+  sh.scale.set(1.32, 0.48, 0.78);
+  const collar = addShadowed(fUpper, new THREE.TorusGeometry(0.078, 0.016, 8, 16), p.porcelain, 0, 0.38, 0.0, 0, false);
+  collar.rotation.x = Math.PI / 2;
+  addShadowed(fUpper, new THREE.BoxGeometry(0.065, 0.085, 0.014), p.porcelain, 0.085, 0.23, 0.11, -0.15, false);
+
+  // Articulated yellow-sleeve arms resting forward toward desk
+  const makeStaffArm = (side: number): THREE.Group => {
+    const piv = new THREE.Group();
+    piv.position.set(side * 0.19, 0.3, 0.01);
+    const sleeve = addShadowed(piv, new THREE.SphereGeometry(0.068, 12, 10), yellowTopMat, 0, -0.01, 0);
+    sleeve.scale.set(0.92, 1.15, 0.95);
+    const upperArm = addShadowed(piv, new THREE.CylinderGeometry(0.04, 0.036, 0.18, 10), fSkinMat, side * 0.01, -0.11, 0.04);
+    upperArm.rotation.x = -0.35;
+    const forearm = addShadowed(piv, new THREE.CylinderGeometry(0.035, 0.03, 0.22, 10), fSkinMat, -side * 0.03, -0.155, 0.16);
+    forearm.rotation.x = Math.PI / 2 - 0.12;
+    forearm.rotation.z = side * 0.28;
+    addShadowed(piv, new THREE.SphereGeometry(0.036, 10, 8), fSkinMat, -side * 0.07, -0.16, 0.26);
+    fUpper.add(piv);
+    return piv;
+  };
+  const fLeftArm = makeStaffArm(-1);
+  const fRightArm = makeStaffArm(1);
+
+  // Articulated neck, head & tied-up bun (pivot y = 0.42)
+  const fHeadGroup = new THREE.Group();
+  fHeadGroup.position.set(0, 0.42, 0);
+  fUpper.add(fHeadGroup);
+
+  addShadowed(fHeadGroup, new THREE.CylinderGeometry(0.052, 0.06, 0.1, 12), fSkinMat, 0, 0, 0.0);
+  const fHead = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.142, 20, 16), fSkinMat, 0, 0.13, 0.01);
+  fHead.scale.set(0.96, 1.02, 0.98);
+  addShadowed(fHeadGroup, new THREE.SphereGeometry(0.014, 8, 8), fHairMat, -0.048, 0.14, 0.138, 0, false);
+  addShadowed(fHeadGroup, new THREE.SphereGeometry(0.014, 8, 8), fHairMat, 0.048, 0.14, 0.138, 0, false);
+  addShadowed(fHeadGroup, new THREE.SphereGeometry(0.026, 8, 8), fSkinMat, -0.135, 0.12, 0.0);
+  addShadowed(fHeadGroup, new THREE.SphereGeometry(0.026, 8, 8), fSkinMat, 0.135, 0.12, 0.0);
+
+  if (hasGlasses) {
+    [-0.048, 0.048].forEach((gx) => {
+      addShadowed(fHeadGroup, new THREE.TorusGeometry(0.036, 0.0055, 8, 18), frameMat, gx, 0.142, 0.148, 0, false);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.033, 14), lensMat);
+      lens.position.set(gx, 0.142, 0.147);
+      fHeadGroup.add(lens);
+      addShadowed(fHeadGroup, new THREE.BoxGeometry(0.006, 0.007, 0.135), frameMat, Math.sign(gx) * 0.088, 0.142, 0.082, 0, false);
+    });
+    addShadowed(fHeadGroup, new THREE.BoxGeometry(0.026, 0.007, 0.007), frameMat, 0, 0.144, 0.15, 0, false);
+  }
+
+  const hairCap = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.15, 20, 16), fHairMat, 0, 0.15, -0.018);
+  hairCap.scale.set(1.0, 1.02, 1.03);
+  const bangL = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.075, 12, 10), fHairMat, -0.072, 0.23, 0.075);
+  bangL.scale.set(1.2, 0.55, 0.8);
+  const bangR = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.075, 12, 10), fHairMat, 0.072, 0.23, 0.075);
+  bangR.scale.set(1.2, 0.55, 0.8);
+  const tie = addShadowed(fHeadGroup, new THREE.TorusGeometry(0.048, 0.014, 8, 16), yellowTopMat, 0, 0.15, -0.145, 0, false);
+  tie.rotation.x = 0.25;
+  const bun = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.082, 14, 12), fHairMat, 0, 0.155, -0.195);
+  bun.scale.set(1.05, 0.96, 0.88);
+
+  attachSeatedWorkAnimation({ upperBody: fUpper, head: fHeadGroup, leftArm: fLeftArm, rightArm: fRightArm }, phaseOffset, actorUpdaters, 'desk');
+  return fStaff;
 }
 
 /** Complete Room Interior Populator */
@@ -1745,11 +1902,14 @@ export function populateRoomInterior(
       chair.rotation.y = Math.PI;
       counter.add(chair);
 
-      // Seated animated Thai Registered Nurse at Window 2 (west) and Window 1 (east)
-      const nurse = createSeatedNurse(p, actorUpdaters, idx * 2.1 + 0.4);
-      nurse.position.set(bayX, 0, 0.84);
-      nurse.rotation.y = Math.PI;
-      counter.add(nurse);
+      // Window 2 (idx === 0, west): Thai Registered Nurse; Window 1 (idx === 1, east): Yellow-uniform female staff
+      const windowStaff =
+        idx === 0
+          ? createSeatedNurse(p, actorUpdaters, 0.4)
+          : createSeatedYellowStaff(p, actorUpdaters, 2.5, { hasGlasses: false });
+      windowStaff.position.set(bayX, 0, 0.84);
+      windowStaff.rotation.y = Math.PI;
+      counter.add(windowStaff);
     });
 
     g.add(counter);
@@ -1802,7 +1962,14 @@ export function populateRoomInterior(
       stool.rotation.y = Math.PI / 2;
       g.add(stool);
 
-      const nurse = createSeatedNurse(p, actorUpdaters, sz * 1.9 + 3.2);
+      // Corner seat next to the inside computer desk (sz > 0): wears glasses + 2 black stripes on nurse cap
+      const isCornerDeskNurse = sz > 0;
+      const nurse = createSeatedNurse(
+        p,
+        actorUpdaters,
+        sz * 1.9 + 3.2,
+        isCornerDeskNurse ? { hasGlasses: true, capStripes: 2 } : undefined,
+      );
       nurse.position.set(-0.8, 0, sz);
       nurse.rotation.y = Math.PI / 2;
       g.add(nurse);
@@ -1835,11 +2002,16 @@ export function populateRoomInterior(
     signStand.position.set(0.46, 0.92, -0.34);
     g.add(signStand);
 
-    // Staff swivel chair behind desk facing East (+X)
+    // Staff swivel chair behind desk facing East (+X) + Seated yellow-uniform female staff with glasses
     const staffChair = createSwivelChair(p, p.nurseGreen);
     staffChair.position.set(-0.42, 0, -0.05);
     staffChair.rotation.y = Math.PI / 2;
     g.add(staffChair);
+
+    const fStaff13 = createSeatedYellowStaff(p, actorUpdaters, 3.4, { hasGlasses: true });
+    fStaff13.position.set(-0.4, 0, -0.05);
+    fStaff13.rotation.y = Math.PI / 2;
+    g.add(fStaff13);
     return g;
   }
 
@@ -1875,91 +2047,9 @@ export function populateRoomInterior(
     g.add(staffChair);
 
     // Seated female staff at Desk 12: hair tied up in a bun, wearing a yellow blouse & skirt
-    const fStaff = new THREE.Group();
+    const fStaff = createSeatedYellowStaff(p, actorUpdaters, 1.85, { hasGlasses: false });
     fStaff.position.set(-0.4, 0, -0.05);
     fStaff.rotation.y = Math.PI / 2;
-
-    const yellowTopMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.72, metalness: 0.02 });
-    const yellowSkirtMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78, metalness: 0.02 });
-    const waistRibbonMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.65, metalness: 0.04 });
-    const fSkinMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66, metalness: 0.02 });
-    const fHairMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52, metalness: 0.06 });
-    const fShoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.1 });
-    p.disposables.push(yellowTopMat, yellowSkirtMat, waistRibbonMat, fSkinMat, fHairMat, fShoeMat);
-
-    // Flat shoes & lower legs under desk
-    [-0.075, 0.075].forEach((lx) => {
-      addShadowed(fStaff, new THREE.BoxGeometry(0.085, 0.055, 0.17), fShoeMat, lx, 0.028, 0.31);
-      addShadowed(fStaff, new THREE.CylinderGeometry(0.046, 0.038, 0.32, 12), fSkinMat, lx, 0.21, 0.26);
-    });
-
-    // Yellow skirt seated on cushion & draping over knees
-    const skirtSeat = addShadowed(fStaff, new THREE.BoxGeometry(0.32, 0.13, 0.36), yellowSkirtMat, 0, 0.56, 0.09);
-    skirtSeat.scale.set(1, 1, 1);
-    const skirtFront = addShadowed(fStaff, new THREE.CylinderGeometry(0.145, 0.175, 0.24, 16), yellowSkirtMat, 0, 0.43, 0.23);
-    skirtFront.scale.set(1.12, 1, 0.72);
-    // Waistband accent
-    const belt = addShadowed(fStaff, new THREE.CylinderGeometry(0.132, 0.142, 0.045, 16), waistRibbonMat, 0, 0.635, -0.01);
-    belt.scale.set(1.15, 1, 0.86);
-
-    // Articulated upper body pivot at waist (y = 0.64)
-    const fUpper = new THREE.Group();
-    fUpper.position.set(0, 0.64, 0);
-    fStaff.add(fUpper);
-
-    // Fitted yellow blouse torso + crisp collar & ID badge
-    const torso = addShadowed(fUpper, new THREE.CylinderGeometry(0.125, 0.12, 0.36, 16), yellowTopMat, 0, 0.18, -0.01);
-    torso.scale.set(1.18, 1, 0.84);
-    const sh = addShadowed(fUpper, new THREE.SphereGeometry(0.14, 14, 12), yellowTopMat, 0, 0.33, -0.01);
-    sh.scale.set(1.32, 0.48, 0.78);
-    const collar = addShadowed(fUpper, new THREE.TorusGeometry(0.078, 0.016, 8, 16), p.porcelain, 0, 0.38, 0.0, 0, false);
-    collar.rotation.x = Math.PI / 2;
-    addShadowed(fUpper, new THREE.BoxGeometry(0.065, 0.085, 0.014), p.porcelain, 0.085, 0.23, 0.11, -0.15, false);
-
-    // Articulated yellow-sleeve arms resting forward toward desk
-    const makeDesk12Arm = (side: number): THREE.Group => {
-      const piv = new THREE.Group();
-      piv.position.set(side * 0.19, 0.3, 0.01);
-      const sleeve = addShadowed(piv, new THREE.SphereGeometry(0.068, 12, 10), yellowTopMat, 0, -0.01, 0);
-      sleeve.scale.set(0.92, 1.15, 0.95);
-      const upperArm = addShadowed(piv, new THREE.CylinderGeometry(0.04, 0.036, 0.18, 10), fSkinMat, side * 0.01, -0.11, 0.04);
-      upperArm.rotation.x = -0.35;
-      const forearm = addShadowed(piv, new THREE.CylinderGeometry(0.035, 0.03, 0.22, 10), fSkinMat, -side * 0.03, -0.155, 0.16);
-      forearm.rotation.x = Math.PI / 2 - 0.12;
-      forearm.rotation.z = side * 0.28;
-      addShadowed(piv, new THREE.SphereGeometry(0.036, 10, 8), fSkinMat, -side * 0.07, -0.16, 0.26);
-      fUpper.add(piv);
-      return piv;
-    };
-    const fLeftArm = makeDesk12Arm(-1);
-    const fRightArm = makeDesk12Arm(1);
-
-    // Articulated neck, head & tied-up bun (pivot y = 0.42)
-    const fHeadGroup = new THREE.Group();
-    fHeadGroup.position.set(0, 0.42, 0);
-    fUpper.add(fHeadGroup);
-
-    addShadowed(fHeadGroup, new THREE.CylinderGeometry(0.052, 0.06, 0.1, 12), fSkinMat, 0, 0, 0.0);
-    const fHead = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.142, 20, 16), fSkinMat, 0, 0.13, 0.01);
-    fHead.scale.set(0.96, 1.02, 0.98);
-    addShadowed(fHeadGroup, new THREE.SphereGeometry(0.014, 8, 8), fHairMat, -0.048, 0.14, 0.138, 0, false);
-    addShadowed(fHeadGroup, new THREE.SphereGeometry(0.014, 8, 8), fHairMat, 0.048, 0.14, 0.138, 0, false);
-    addShadowed(fHeadGroup, new THREE.SphereGeometry(0.026, 8, 8), fSkinMat, -0.135, 0.12, 0.0);
-    addShadowed(fHeadGroup, new THREE.SphereGeometry(0.026, 8, 8), fSkinMat, 0.135, 0.12, 0.0);
-
-    const hairCap = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.15, 20, 16), fHairMat, 0, 0.15, -0.018);
-    hairCap.scale.set(1.0, 1.02, 1.03);
-    const bangL = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.075, 12, 10), fHairMat, -0.072, 0.23, 0.075);
-    bangL.scale.set(1.2, 0.55, 0.8);
-    const bangR = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.075, 12, 10), fHairMat, 0.072, 0.23, 0.075);
-    bangR.scale.set(1.2, 0.55, 0.8);
-    const tie = addShadowed(fHeadGroup, new THREE.TorusGeometry(0.048, 0.014, 8, 16), yellowTopMat, 0, 0.15, -0.145, 0, false);
-    tie.rotation.x = 0.25;
-    const bun = addShadowed(fHeadGroup, new THREE.SphereGeometry(0.082, 14, 12), fHairMat, 0, 0.155, -0.195);
-    bun.scale.set(1.05, 0.96, 0.88);
-
-    attachSeatedWorkAnimation({ upperBody: fUpper, head: fHeadGroup, leftArm: fLeftArm, rightArm: fRightArm }, 1.85, actorUpdaters, 'desk');
-
     g.add(fStaff);
     return g;
   }
@@ -2337,6 +2427,7 @@ export function populateRoomInterior(
 export function createCorridorFurnishings(
   p: MaterialPalette,
   maxAniso: number,
+  actorUpdaters?: ActorUpdater[],
 ): { furnitureGroup: THREE.Group; signsGroup: THREE.Group } {
   const furnitureGroup = new THREE.Group();
   const signsGroup = new THREE.Group();
@@ -2412,6 +2503,11 @@ export function createCorridorFurnishings(
   c10DeskChair.position.set(-0.05, 0, 0.56);
   c10DeskChair.rotation.y = Math.PI;
   c10WallDesk.add(c10DeskChair);
+  // Seated yellow-uniform staff working at the computer desk behind Counter 10
+  const c10DeskStaff = createSeatedYellowStaff(p, actorUpdaters, 4.15, { hasGlasses: false });
+  c10DeskStaff.position.set(-0.05, 0, 0.54);
+  c10DeskStaff.rotation.y = Math.PI;
+  c10WallDesk.add(c10DeskStaff);
   furnitureGroup.add(c10WallDesk);
 
   // 3c. Long harmonious document table spanning from Exam-1 computer desk (x = -14.20) to Counter 13 (x = -9.85) along z = 2.0 wall
