@@ -17,6 +17,7 @@ import {
   createTwoToneWallTexture,
   populateRoomInterior,
 } from './clinicProps';
+import { createLivingClinicActors, type ActorUpdater } from './clinicCharacters';
 
 export interface ClinicSceneController {
   focusRoom: (roomId: string | null, moveCamera?: boolean) => void;
@@ -450,6 +451,7 @@ export function createClinicScene(
   scene.add(roomLabelsGroup);
 
   const roomById = new Map<string, RoomDefinition>();
+  const roomActorUpdaters: ActorUpdater[] = [];
 
   // Build every room: colored floor inlay, walls with doors, 3D interior equipment, raycast proxy, and label
   ROOMS.forEach((room) => {
@@ -607,8 +609,8 @@ export function createClinicScene(
       }
     }
 
-    // 3. Populate 3D Medical Equipment & Interior Furniture
-    const interior = populateRoomInterior(room.id, cx, cz, palette, maxAniso);
+    // 3. Populate 3D Medical Equipment, Staff & Interior Furniture
+    const interior = populateRoomInterior(room.id, cx, cz, palette, maxAniso, roomActorUpdaters);
     scene.add(interior);
 
     // 4. Floating 3D Thai Room Label Sprite
@@ -649,6 +651,10 @@ export function createClinicScene(
   scene.add(corridorFurnitureGroup);
   scene.add(corridorSignsGroup);
 
+  // Living diverse clinic patients, wheelchairs, and animated corridor traffic
+  const livingActors = createLivingClinicActors(palette);
+  scene.add(livingActors.group);
+
   // Subtle ambient pre-warm on GPU devices
   if (!isSoftwareGl) {
     renderer.compile(scene, camera);
@@ -665,11 +671,12 @@ export function createClinicScene(
   const raycaster = new THREE.Raycaster();
   raycaster.layers.set(1);
 
-  // Render scheduling: coalesced on-demand + software WebGL afterDraw pacing
+  // Render scheduling: continuous real-time animation for living clinic actors + software WebGL pacing
   let frameId = 0;
   let renderBusy = false;
   let renderDirty = false;
   let lastTime = performance.now();
+  let elapsedSim = 0;
 
   function afterDraw(cb: () => void) {
     const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -706,7 +713,7 @@ export function createClinicScene(
   }
 
   function requestRender() {
-    if (disposed) return;
+    if (disposed || document.hidden) return;
     if (renderBusy) {
       renderDirty = true;
       return;
@@ -715,10 +722,17 @@ export function createClinicScene(
     frameId = requestAnimationFrame((now) => {
       if (disposed) return;
       renderDirty = false;
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
+      elapsedSim += dt;
 
-      let needsMoreFrames = false;
+      // Advance animated patients, wheelchairs, doctors, nurses & staff
+      livingActors.update(dt, elapsedSim);
+      for (let i = 0; i < roomActorUpdaters.length; i++) {
+        roomActorUpdaters[i](dt, elapsedSim);
+      }
+
+      let needsMoreFrames = !document.hidden;
 
       // Smooth camera transition (exponential damping)
       if (isCameraAnimating) {
@@ -765,7 +779,7 @@ export function createClinicScene(
 
       const done = () => {
         renderBusy = false;
-        if (renderDirty || needsMoreFrames) {
+        if ((renderDirty || needsMoreFrames) && !document.hidden) {
           requestRender();
         }
       };
@@ -774,6 +788,14 @@ export function createClinicScene(
       else done();
     });
   }
+
+  const onVisibilityChange = () => {
+    if (!document.hidden && !disposed) {
+      lastTime = performance.now();
+      requestRender();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   // Cancel scripted camera fly-to immediately when user drags/zooms manually
   const onControlStart = () => {
@@ -911,6 +933,7 @@ export function createClinicScene(
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('change', onControlChange);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);

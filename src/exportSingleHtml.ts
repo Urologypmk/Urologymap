@@ -463,15 +463,86 @@ export function buildStandaloneHtml(): string {
       return sp;
     }
 
-    function makeSeatedNurse() {
+    const roomUpdaters = [];
+    function addDeskAnim(parts, phase, mode = 'counter') {
+      const baseY = parts.upperBody.position.y;
+      const lBaseX = parts.leftArm.rotation.x;
+      const rBaseX = parts.rightArm.rotation.x;
+      roomUpdaters.push((dt, elapsed) => {
+        parts.upperBody.position.y = baseY + Math.sin(elapsed * 2.1 + phase) * 0.006;
+        parts.upperBody.rotation.x = Math.sin(elapsed * 0.65 + phase) * 0.025;
+        const glance = Math.sin(elapsed * 0.72 + phase) * 0.24 + Math.sin(elapsed * 0.31 + phase * 1.7) * 0.14;
+        parts.head.rotation.y = glance;
+        parts.head.rotation.x = Math.sin(elapsed * 1.1 + phase) * 0.055 + 0.04;
+        const speed = mode === 'doctor' ? 2.4 : 4.2;
+        const amp = mode === 'doctor' ? 0.075 : 0.055;
+        parts.leftArm.rotation.x = lBaseX + Math.sin(elapsed * speed + phase) * amp;
+        parts.rightArm.rotation.x = rBaseX + Math.sin(elapsed * speed + phase + 1.8) * amp;
+      });
+    }
+
+    function addRoomPatrol(root, parts, waypoints, speed, phase, holdRightBoard = false) {
+      let seg = 0, prog = 0, pause = waypoints[0].pause || 0.8;
+      const baseBodyY = parts.body.position.y;
+      const baseLArmX = parts.leftArm.rotation.x;
+      const baseRArmX = parts.rightArm.rotation.x;
+      root.position.set(waypoints[0].x, 0, waypoints[0].z);
+      if (waypoints[0].look !== undefined) root.rotation.y = waypoints[0].look;
+      roomUpdaters.push((dt, elapsed) => {
+        if (pause > 0) {
+          pause -= dt;
+          parts.leftLeg.rotation.x *= 0.82;
+          parts.rightLeg.rotation.x *= 0.82;
+          parts.leftArm.rotation.x += (baseLArmX + Math.sin(elapsed * 1.8 + phase) * 0.07 - parts.leftArm.rotation.x) * Math.min(1, dt * 6);
+          parts.rightArm.rotation.x += ((holdRightBoard ? baseRArmX : baseRArmX + Math.cos(elapsed * 1.6 + phase) * 0.06) - parts.rightArm.rotation.x) * Math.min(1, dt * 6);
+          parts.body.position.y = baseBodyY + Math.sin(elapsed * 2.1 + phase) * 0.005;
+          parts.head.rotation.y = Math.sin(elapsed * 0.95 + phase) * 0.24;
+          parts.head.rotation.x = Math.sin(elapsed * 0.7 + phase) * 0.06;
+          const lookYaw = waypoints[seg].look;
+          if (lookYaw !== undefined) {
+            let diff = lookYaw - root.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            root.rotation.y += diff * Math.min(1, dt * 4.5);
+          }
+          return;
+        }
+        const a = waypoints[seg];
+        const b = waypoints[(seg + 1) % waypoints.length];
+        const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
+        prog += (speed * dt) / len;
+        if (prog >= 1) {
+          prog = 0;
+          seg = (seg + 1) % waypoints.length;
+          pause = waypoints[seg].pause !== undefined ? waypoints[seg].pause : 1.0;
+          root.position.set(waypoints[seg].x, 0, waypoints[seg].z);
+          return;
+        }
+        root.position.set(a.x + dx * prog, 0, a.z + dz * prog);
+        const targetYaw = Math.atan2(dx, dz);
+        let diff = targetYaw - root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        root.rotation.y += diff * Math.min(1, dt * 6.5);
+        const stride = Math.sin(elapsed * 5.8 + phase);
+        parts.leftLeg.rotation.x = stride * 0.36;
+        parts.rightLeg.rotation.x = -stride * 0.36;
+        parts.leftArm.rotation.x = -stride * 0.26;
+        parts.rightArm.rotation.x = holdRightBoard ? baseRArmX : stride * 0.26;
+        parts.body.position.y = baseBodyY + Math.abs(stride) * 0.018;
+        parts.head.rotation.y = Math.sin(elapsed * 0.8 + phase) * 0.1;
+      });
+    }
+
+    function makeSeatedNurse(phase = 0) {
       const n = new THREE.Group();
       const uMat = new THREE.MeshStandardMaterial({ color: 0xf4f5fb, roughness: 0.62, side: THREE.DoubleSide });
       const bMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, side: THREE.DoubleSide });
       const skMat = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.65 });
       const hrMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.5 });
-      const addS = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+      const addS = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
         const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
-        m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; n.add(m);
+        m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
       };
       [-0.075, 0.075].forEach((lx) => {
         addBox(n, 0.085, 0.055, 0.17, M.porcelain, lx, 0.028, 0.3);
@@ -481,28 +552,328 @@ export function buildStandaloneHtml(): string {
       addBox(n, 0.32, 0.13, 0.35, uMat, 0, 0.56, 0.08);
       const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.172, 0.24, 14), uMat);
       sk.position.set(0, 0.43, 0.22); sk.scale.set(1.12, 1, 0.72); n.add(sk);
+
+      const upperBody = new THREE.Group();
+      upperBody.position.set(0, 0.62, -0.01);
+      n.add(upperBody);
+
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.12, 0.37, 14), uMat);
-      tr.position.set(0, 0.825, -0.01); tr.scale.set(1.18, 1, 0.85); tr.castShadow = true; n.add(tr);
-      addS(0.14, uMat, 0, 0.975, -0.01, 1.32, 0.48, 0.78);
-      [-1, 1].forEach((s) => {
+      tr.position.set(0, 0.205, 0); tr.scale.set(1.18, 1, 0.85); tr.castShadow = true; upperBody.add(tr);
+      addS(upperBody, 0.14, uMat, 0, 0.355, 0, 1.32, 0.48, 0.78);
+
+      const makeArm = (s) => {
+        const arm = new THREE.Group();
+        arm.position.set(s * 0.195, 0.33, 0.01);
         const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.15, 10), uMat);
-        sl.position.set(s * 0.195, 0.91, 0.01); sl.rotation.z = s * 0.3; n.add(sl);
+        sl.position.set(0, -0.04, 0.01); sl.rotation.z = s * 0.3; arm.add(sl);
         const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.029, 0.22, 8), skMat);
-        fa.position.set(s * 0.15, 0.84, 0.18); fa.rotation.x = Math.PI / 2 - 0.35; fa.rotation.z = s * 0.34; n.add(fa);
-      });
-      addS(0.142, skMat, 0, 1.19, 0.01, 0.96, 1.02, 0.98);
-      addS(0.15, hrMat, 0, 1.205, -0.018, 1, 1, 1.03);
-      addS(0.075, hrMat, 0, 1.16, -0.175, 1.08, 0.92, 0.85);
+        fa.position.set(-s * 0.045, -0.11, 0.18); fa.rotation.x = Math.PI / 2 - 0.35; fa.rotation.z = s * 0.34; arm.add(fa);
+        upperBody.add(arm);
+        return arm;
+      };
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.57, 0.02);
+      upperBody.add(head);
+      addS(head, 0.142, skMat, 0, 0, 0, 0.96, 1.02, 0.98);
+      addS(head, 0.15, hrMat, 0, 0.015, -0.028, 1, 1, 1.03);
+      addS(head, 0.075, hrMat, 0, -0.03, -0.185, 1.08, 0.92, 0.85);
       // Iconic arched white Thai nurse cap with black stripe (ear-to-ear arch)
-      const cg = new THREE.Group(); cg.position.set(0, 1.21, -0.015); cg.rotation.x = -0.26;
+      const cg = new THREE.Group(); cg.position.set(0, 0.02, -0.025); cg.rotation.x = -0.26;
       const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.184, 0.115, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), uMat);
       arch.rotation.x = -Math.PI / 2; cg.add(arch);
       const back = new THREE.Mesh(new THREE.SphereGeometry(0.166, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), uMat);
       back.position.set(0, 0.005, -0.045); back.scale.set(1.02, 1.02, 0.45); cg.add(back);
       const stp = new THREE.Mesh(new THREE.CylinderGeometry(0.181, 0.185, 0.026, 20, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
       stp.position.set(0, 0.002, 0.032); stp.rotation.x = -Math.PI / 2; cg.add(stp);
-      n.add(cg);
+      head.add(cg);
+
+      addDeskAnim({ upperBody, head, leftArm, rightArm }, phase, 'counter');
       return n;
+    }
+
+    const skinPalette = [0xf4c8a6, 0xe8b58f, 0xd8a07a, 0xf2c29d];
+    const hairPalette = [0x1c1917, 0x292524, 0x44403c, 0x94a3b8, 0xcbd5e1];
+    const makeM = (col, r = 0.76, m = 0.04) => new THREE.MeshStandardMaterial({ color: col, roughness: r, metalness: m });
+    const addSphTo = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m); return m;
+    };
+
+    function makeSeatedDoctor(idx) {
+      const d = new THREE.Group();
+      const female = idx % 3 === 1;
+      const coatMat = makeM(0xf8fafc, 0.7);
+      const shirtMat = makeM([0x38bdf8, 0xe0f2fe, 0x60a5fa, 0x99f6e4][idx % 4], 0.74);
+      const pantMat = makeM(idx % 2 === 0 ? 0x1e293b : 0x334155, 0.8);
+      const skinMat = makeM(skinPalette[idx % skinPalette.length], 0.66);
+      const hairMat = makeM(idx % 4 === 3 ? 0x64748b : 0x1e1b18, 0.58);
+      const stethMat = makeM(0x111827, 0.45, 0.25);
+
+      [-0.085, 0.085].forEach((lx) => {
+        addBox(d, 0.09, 0.06, 0.18, M.darkMetal, lx, 0.03, 0.31);
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.044, 0.34, 10), pantMat);
+        lg.position.set(lx, 0.22, 0.26); d.add(lg);
+        const th = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.054, 0.33, 10), pantMat);
+        th.position.set(lx, 0.47, 0.12); th.rotation.x = Math.PI / 2; d.add(th);
+      });
+      addBox(d, 0.34, 0.13, 0.32, coatMat, 0, 0.55, 0.05);
+
+      const upperBody = new THREE.Group();
+      upperBody.position.set(0, 0.62, -0.01);
+      d.add(upperBody);
+
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.132, 0.41, 14), coatMat);
+      tr.position.set(0, 0.22, 0); tr.scale.set(1.18, 1, 0.84); tr.castShadow = true; upperBody.add(tr);
+      addBox(upperBody, 0.095, 0.34, 0.04, shirtMat, 0, 0.23, 0.115);
+      if (!female) addBox(upperBody, 0.028, 0.24, 0.02, makeM(0x1d4ed8, 0.6), 0, 0.21, 0.136);
+      addSphTo(upperBody, 0.155, coatMat, 0, 0.39, 0, 1.32, 0.48, 0.78);
+      // Stethoscope around neck
+      const st = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.011, 8, 16, Math.PI * 1.15), stethMat);
+      st.position.set(0, 0.41, 0.03); st.rotation.x = Math.PI / 2 + 0.35; st.rotation.z = -Math.PI * 0.08; upperBody.add(st);
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 10), M.chrome);
+      chest.position.set(0.06, 0.24, 0.142); chest.rotation.x = Math.PI / 2; upperBody.add(chest);
+
+      const makeDocArm = (s) => {
+        const arm = new THREE.Group();
+        arm.position.set(s * 0.19, 0.37, 0.02);
+        const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.044, 0.23, 10), coatMat);
+        ua.position.set(0, -0.1, 0.02); ua.rotation.x = -0.35; arm.add(ua);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.24, 10), coatMat);
+        fa.position.set(-s * 0.03, -0.21, 0.16); fa.rotation.x = Math.PI / 2 - 0.12; fa.rotation.z = s * 0.24; arm.add(fa);
+        addSphTo(arm, 0.035, skinMat, -s * 0.08, -0.22, 0.27);
+        upperBody.add(arm);
+        return arm;
+      };
+      const leftArm = makeDocArm(-1);
+      const rightArm = makeDocArm(1);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.62, 0.02);
+      upperBody.add(head);
+      addSphTo(head, 0.145, skinMat, 0, 0, 0, 0.96, 1.03, 0.98);
+      if (female) {
+        addSphTo(head, 0.154, hairMat, 0, 0.02, -0.03, 1.01, 1.02, 1.04);
+        addSphTo(head, 0.078, hairMat, 0, 0, -0.19, 1.04, 0.92, 0.86);
+      } else {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        cap.position.set(0, 0.02, -0.025); cap.scale.set(1.01, 1.0, 1.04); head.add(cap);
+      }
+      if (idx % 2 === 0) {
+        [-0.048, 0.048].forEach((gx) => {
+          const rm = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.006, 8, 14), stethMat);
+          rm.position.set(gx, 0.01, 0.135); head.add(rm);
+        });
+      }
+      addDeskAnim({ upperBody, head, leftArm, rightArm }, idx * 0.85, 'doctor');
+      return d;
+    }
+
+    function makeScrubStaff(gender, hairStyle, holdBoard = false, patrol = null) {
+      const s = new THREE.Group();
+      const scMat = makeM(0x15803d, 0.78);
+      const scDark = makeM(0x166534, 0.8);
+      const skinMat = makeM(gender === 'male' ? 0xe6b48e : 0xf4c8a6, 0.66);
+      const hairMat = makeM(0x1c1917, 0.6);
+      const hScale = gender === 'male' ? 1.02 : 0.94;
+      const wScale = gender === 'male' ? 1.04 : 0.92;
+      const hipY = 0.78 * hScale;
+
+      const makeLeg = (lx) => {
+        const lg = new THREE.Group();
+        lg.position.set(lx, hipY, 0);
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * wScale, 0.056 * wScale, 0.74 * hScale, 10), scMat);
+        tube.position.y = -0.37 * hScale; tube.castShadow = true; lg.add(tube);
+        addBox(lg, 0.1, 0.065, 0.21, M.darkMetal, 0, -hipY + 0.032, 0.03);
+        s.add(lg);
+        return lg;
+      };
+      const leftLeg = makeLeg(-0.095 * wScale);
+      const rightLeg = makeLeg(0.095 * wScale);
+
+      const body = new THREE.Group();
+      body.position.set(0, hipY, 0);
+      s.add(body);
+
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.155 * wScale, 0.14 * wScale, 0.5 * hScale, 14), scMat);
+      tr.position.set(0, 0.25 * hScale, 0); tr.scale.set(1.18, 1, 0.8); tr.castShadow = true; body.add(tr);
+      addBox(body, 0.085, 0.09, 0.04, scDark, 0, 0.43 * hScale, 0.11);
+      addBox(body, 0.065, 0.085, 0.014, M.white, -0.095 * wScale, 0.33 * hScale, 0.12);
+      addSphTo(body, 0.165 * wScale, scMat, 0, 0.46 * hScale, 0, 1.28, 0.46, 0.78);
+
+      const makeArm = (side) => {
+        const arm = new THREE.Group();
+        arm.position.set(side * 0.215 * wScale, 0.44 * hScale, 0.01);
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.048, 0.21, 10), scMat);
+        sl.position.set(0, -0.06 * hScale, 0); sl.rotation.z = side * 0.18; arm.add(sl);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.28, 10), skinMat);
+        if (holdBoard && side === 1) {
+          fa.position.set(-0.02 * wScale, -0.22 * hScale, 0.13); fa.rotation.x = Math.PI / 2 - 0.35; fa.rotation.z = 0.2;
+          addBox(arm, 0.2, 0.26, 0.018, M.oak, -0.09 * wScale, -0.2 * hScale, 0.24);
+          addBox(arm, 0.17, 0.22, 0.008, M.white, -0.09 * wScale, -0.2 * hScale, 0.254);
+        } else {
+          fa.position.set(side * 0.015 * wScale, -0.29 * hScale, 0.02); fa.rotation.x = -0.14;
+        }
+        arm.add(fa);
+        body.add(arm);
+        return arm;
+      };
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.7 * hScale, 0);
+      body.add(head);
+      addSphTo(head, 0.145, skinMat, 0, 0, 0, 0.96, 1.03, 0.98);
+      if (hairStyle === 'buzzcut') {
+        const buzz = new THREE.Mesh(new THREE.SphereGeometry(0.149, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), makeM(0x27272a, 0.92));
+        buzz.position.set(0, 0.012, -0.008); buzz.scale.set(0.98, 1.02, 1.0); head.add(buzz);
+      } else if (hairStyle === 'bun') {
+        addSphTo(head, 0.154, hairMat, 0, 0.02, -0.02, 1.01, 1.02, 1.04);
+        addSphTo(head, 0.078, hairMat, 0, 0.01, -0.185, 1.04, 0.94, 0.88);
+      } else {
+        addSphTo(head, 0.154, hairMat, 0, 0.02, -0.02, 1.01, 1.02, 1.04);
+        const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.028, 0.22, 10), hairMat);
+        pt.position.set(0, -0.09, -0.165); pt.rotation.x = 0.22; head.add(pt);
+      }
+
+      if (patrol && patrol.pts && patrol.pts.length > 1) {
+        addRoomPatrol(s, { body, leftLeg, rightLeg, leftArm, rightArm, head }, patrol.pts, patrol.speed || 0.62, patrol.phase || 0, holdBoard);
+      }
+      return s;
+    }
+
+    function makeWheelchair() {
+      const g = new THREE.Group();
+      const seatMat = makeM(0x1e3a5f, 0.84);
+      const tireMat = makeM(0x1e293b, 0.86);
+      const chrome = M.chrome;
+      addBox(g, 0.48, 0.05, 0.44, seatMat, 0, 0.49, 0.02);
+      addBox(g, 0.48, 0.44, 0.05, seatMat, 0, 0.75, -0.2);
+      [-0.25, 0.25].forEach((sx) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8), chrome);
+        post.position.set(sx, 0.74, -0.21); g.add(post);
+        const hdl = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 8), tireMat);
+        hdl.position.set(sx, 1.02, -0.27); hdl.rotation.x = Math.PI / 2; g.add(hdl);
+        addBox(g, 0.045, 0.03, 0.38, tireMat, sx, 0.69, 0.0);
+        const fLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.4, 8), chrome);
+        fLeg.position.set(sx, 0.3, 0.22); g.add(fLeg);
+        const fr = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.26, 8), chrome);
+        fr.position.set(sx, 0.24, 0.31); fr.rotation.x = 0.55; g.add(fr);
+        addBox(g, 0.15, 0.016, 0.13, tireMat, sx * 0.62, 0.13, 0.39);
+        const cast = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.026, 12), tireMat);
+        cast.position.set(sx, 0.075, 0.24); cast.rotation.z = Math.PI / 2; g.add(cast);
+      });
+      const buildRearWheel = (sx) => {
+        const w = new THREE.Group(); w.position.set(sx, 0.3, -0.08);
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.02, 8, 22), tireMat);
+        tire.rotation.y = Math.PI / 2; tire.castShadow = true; w.add(tire);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.01, 8, 20), chrome);
+        rim.rotation.y = Math.PI / 2; w.add(rim);
+        for (let k = 0; k < 4; k++) {
+          const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.52, 6), chrome);
+          sp.rotation.x = (k * Math.PI) / 4; w.add(sp);
+        }
+        g.add(w); return w;
+      };
+      const leftWheel = buildRearWheel(-0.295);
+      const rightWheel = buildRearWheel(0.295);
+      return { group: g, leftWheel, rightWheel };
+    }
+
+    function makeSeatedPatient(spec, pose = 'bench') {
+      const g = new THREE.Group();
+      const s = spec.scale || 1;
+      g.scale.setScalar(s);
+      const topMat = makeM(spec.top, 0.78);
+      const botMat = makeM(spec.bot, 0.82);
+      const skinMat = makeM(spec.skin, 0.68);
+      const hairMat = makeM(spec.hair, 0.65);
+      const seatY = pose === 'wheelchair' ? 0.5 : 0.44;
+      [-0.085, 0.085].forEach((lx) => {
+        addBox(g, 0.088, 0.055, 0.17, M.darkMetal, lx, pose === 'wheelchair' ? 0.16 : 0.028, pose === 'wheelchair' ? 0.37 : 0.31);
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.04, pose === 'wheelchair' ? 0.28 : 0.34, 10), spec.skirt ? skinMat : botMat);
+        lg.position.set(lx, pose === 'wheelchair' ? 0.33 : 0.22, pose === 'wheelchair' ? 0.3 : 0.26); g.add(lg);
+        const th = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.052, 0.31, 10), botMat);
+        th.position.set(lx, seatY + 0.03, 0.13); th.rotation.x = Math.PI / 2; g.add(th);
+      });
+      addBox(g, 0.32, 0.12, 0.31, botMat, 0, seatY + 0.05, 0.04);
+      const upperBody = new THREE.Group(); upperBody.position.set(0, seatY + 0.11, -0.02); g.add(upperBody);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.125, 0.38, 12), topMat);
+      tr.position.set(0, 0.2, 0); tr.scale.set(1.16, 1, 0.84); tr.castShadow = true; upperBody.add(tr);
+      addSphTo(upperBody, 0.145, topMat, 0, 0.36, 0, 1.3, 0.48, 0.8);
+      [-1, 1].forEach((side) => {
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.042, 0.18, 8), topMat);
+        sl.position.set(side * 0.18, 0.27, 0.02); sl.rotation.x = -0.3; upperBody.add(sl);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.031, 0.22, 8), skinMat);
+        if (pose === 'bp' && side === 1) {
+          fa.position.set(0.14, 0.16, 0.28); fa.rotation.x = Math.PI / 2;
+        } else {
+          fa.position.set(side * 0.15, 0.13, 0.16); fa.rotation.x = Math.PI / 2 - 0.15; fa.rotation.z = side * 0.25;
+        }
+        upperBody.add(fa);
+      });
+      const head = new THREE.Group(); head.position.set(0, 0.57, 0.01); upperBody.add(head);
+      addSphTo(head, 0.14, skinMat, 0, 0, 0, 0.96, 1.03, 0.98);
+      if (spec.hairStyle === 'bun') {
+        addSphTo(head, 0.148, hairMat, 0, 0.02, -0.02, 1.01, 1.02, 1.04);
+        addSphTo(head, 0.072, hairMat, 0, 0.01, -0.175);
+      } else if (spec.hairStyle === 'bob') {
+        addSphTo(head, 0.152, hairMat, 0, 0.01, -0.025, 1.05, 1.04, 1.05);
+      } else {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        cap.position.set(0, 0.02, -0.01); head.add(cap);
+      }
+      return { group: g, head, upperBody };
+    }
+
+    function makeArticulatedPerson(spec, pushing = false) {
+      const g = new THREE.Group();
+      g.scale.setScalar(spec.scale || 1);
+      const topMat = makeM(spec.top, 0.78);
+      const botMat = makeM(spec.bot, 0.82);
+      const skinMat = makeM(spec.skin, 0.68);
+      const hairMat = makeM(spec.hair, 0.65);
+
+      const makeLeg = (lx) => {
+        const piv = new THREE.Group(); piv.position.set(lx, 0.76, 0);
+        const lm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.048, 0.72, 10), botMat);
+        lm.position.set(0, -0.36, 0); lm.castShadow = true; piv.add(lm);
+        addBox(piv, 0.09, 0.06, 0.18, M.darkMetal, 0, -0.73, 0.03);
+        g.add(piv); return piv;
+      };
+      const leftLeg = makeLeg(-0.09);
+      const rightLeg = makeLeg(0.09);
+      const body = new THREE.Group(); body.position.set(0, 0.78, 0); g.add(body);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.132, 0.48, 12), topMat);
+      tr.position.set(0, 0.25, 0); tr.scale.set(1.16, 1, 0.82); tr.castShadow = true; body.add(tr);
+      addSphTo(body, 0.155, topMat, 0, 0.46, 0, 1.28, 0.46, 0.8);
+
+      const makeArm = (side) => {
+        const piv = new THREE.Group(); piv.position.set(side * 0.2, 0.44, 0);
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.043, 0.2, 8), topMat);
+        sl.position.set(0, -0.1, 0); piv.add(sl);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.28, 8), skinMat);
+        fa.position.set(0, -0.32, 0.02); piv.add(fa);
+        if (pushing) piv.rotation.x = -0.95;
+        body.add(piv); return piv;
+      };
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+      const head = new THREE.Group(); head.position.set(0, 0.68, 0); body.add(head);
+      addSphTo(head, 0.14, skinMat, 0, 0, 0, 0.96, 1.03, 0.98);
+      if (spec.hairStyle === 'bun') {
+        addSphTo(head, 0.148, hairMat, 0, 0.02, -0.02, 1.01, 1.02, 1.04);
+        addSphTo(head, 0.072, hairMat, 0, 0.01, -0.175);
+      } else if (spec.hairStyle === 'bob') {
+        addSphTo(head, 0.152, hairMat, 0, 0.01, -0.025, 1.05, 1.04, 1.05);
+      } else {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        cap.position.set(0, 0.02, -0.01); head.add(cap);
+      }
+      return { group: g, leftLeg, rightLeg, leftArm, rightArm, body, head };
     }
 
     function populateInterior(id, cx, cz) {
@@ -514,6 +885,25 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.74, 0.14, 1.78, M.teal, 0.95, 0.7, -0.1);
         addBox(g, 0.68, 0.62, 1.7, M.white, 0.95, 0.31, -0.1);
         addBox(g, 0.72, 0.78, 0.48, M.porcelain, -1.2, 0.39, 1.45);
+        // Seated Doctor behind desk
+        addBox(g, 0.44, 0.08, 0.44, M.darkMetal, -0.78, 0.46, -0.32);
+        addBox(g, 0.42, 0.44, 0.06, M.darkMetal, -0.78, 0.72, -0.52);
+        const doc = makeSeatedDoctor(n); doc.position.set(-0.78, 0, -0.3); g.add(doc);
+        // Consulting patient in select exam rooms
+        if (n === 1 || n === 3 || n === 5 || n === 8) {
+          addBox(g, 0.44, 0.44, 0.42, M.teal, -0.75, 0.22, 1.12);
+          const cp = makeSeatedPatient({
+            top: [0x60a5fa, 0xf472b6, 0x34d399, 0xfbbf24][n % 4],
+            bot: 0x334155, skin: skinPalette[n % 4], hair: hairPalette[n % 5],
+            hairStyle: n % 2 === 0 ? 'bob' : 'short', scale: 0.96,
+          });
+          cp.group.position.set(-0.75, 0, 1.12); cp.group.rotation.y = Math.PI; g.add(cp.group);
+          const cpBaseY = cp.upperBody.position.y;
+          roomUpdaters.push((dt, elapsed) => {
+            cp.upperBody.position.y = cpBaseY + Math.sin(elapsed * 1.9 + n) * 0.006;
+            cp.head.rotation.y = Math.sin(elapsed * 0.85 + n * 1.3) * 0.18;
+          });
+        }
         if (n === 9) {
           const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 16), M.red);
           tank.position.set(1.58, 0.42, -1.32); tank.castShadow = true; g.add(tank);
@@ -526,38 +916,53 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.68, 1.38, 0.56, M.white, -1.7, 0.69, -0.75);
         addBox(g, 0.62, 0.44, 0.05, M.screen, -1.7, 1.64, -0.72);
         addBox(g, 0.6, 0.85, 0.44, M.steel, 1.5, 0.42, -0.6);
-        // Short & stout endoscopy staff with glasses, black-and-white curly hair, and green scrubs
-        const st = new THREE.Group(); st.position.set(0.62, 0, 0.92); st.rotation.y = Math.PI - 0.3;
+        // Animated short & stout endoscopy staff with glasses, black-and-white curly hair, and green scrubs
+        const st = new THREE.Group(); st.position.set(0.62, 0, 0.98); st.rotation.y = Math.PI - 0.3;
         const scMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 });
         const skMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.68 });
         const hBk = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.88 });
         const hWh = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
         const frMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.55 });
-        const addSph = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+        const addSph = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
           const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
-          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; st.add(m);
+          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
         };
-        [-0.135, 0.135].forEach((sx) => {
-          addBox(st, 0.14, 0.09, 0.22, M.darkMetal, sx, 0.045, 0.03);
-          const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.4, 12), scMat);
-          lg.position.set(sx, 0.29, 0); lg.castShadow = true; st.add(lg);
-        });
-        addSph(0.32, scMat, 0, 0.72, 0.02, 1.06, 0.94, 0.95);
-        const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.26, 16), scMat); tn.position.set(0, 0.57, 0.01); st.add(tn);
-        addSph(0.28, scMat, 0, 0.91, 0, 1.12, 0.52, 0.82);
-        [-1, 1].forEach((s) => {
+        const makeEndoLeg = (sx) => {
+          const lg = new THREE.Group(); lg.position.set(sx, 0.48, 0);
+          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.4, 12), scMat);
+          tube.position.y = -0.19; tube.castShadow = true; lg.add(tube);
+          addBox(lg, 0.14, 0.09, 0.22, M.darkMetal, 0, -0.435, 0.03);
+          st.add(lg); return lg;
+        };
+        const eLeftLeg = makeEndoLeg(-0.135);
+        const eRightLeg = makeEndoLeg(0.135);
+        const eBody = new THREE.Group(); eBody.position.set(0, 0.48, 0); st.add(eBody);
+        addSph(eBody, 0.32, scMat, 0, 0.24, 0.02, 1.06, 0.94, 0.95);
+        const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.26, 16), scMat); tn.position.set(0, 0.09, 0.01); eBody.add(tn);
+        addSph(eBody, 0.28, scMat, 0, 0.43, 0, 1.12, 0.52, 0.82);
+        const makeEndoArm = (s) => {
+          const arm = new THREE.Group(); arm.position.set(s * 0.35, 0.4, 0.02);
           const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.22, 10), scMat);
-          sl.position.set(s * 0.35, 0.84, 0.02); sl.rotation.z = s * 0.34; st.add(sl);
+          sl.position.set(0, -0.04, 0); sl.rotation.z = s * 0.34; arm.add(sl);
           const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.054, 0.22, 10), skMat);
-          fa.position.set(s * 0.41, 0.67, 0.08); fa.rotation.z = s * 0.16; fa.rotation.x = -0.32; st.add(fa);
-        });
-        addSph(0.185, skMat, 0, 1.19, 0, 1.03, 0.96, 1);
+          fa.position.set(s * 0.06, -0.21, 0.06); fa.rotation.z = s * 0.16; fa.rotation.x = -0.32; arm.add(fa);
+          eBody.add(arm); return arm;
+        };
+        const eLeftArm = makeEndoArm(-1);
+        const eRightArm = makeEndoArm(1);
+        const eHead = new THREE.Group(); eHead.position.set(0, 0.71, 0); eBody.add(eHead);
+        addSph(eHead, 0.185, skMat, 0, 0, 0, 1.03, 0.96, 1);
         [-0.068, 0.068].forEach((gx) => {
           const rm = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 8, 16), frMat);
-          rm.position.set(gx, 1.2, 0.182); st.add(rm);
+          rm.position.set(gx, 0.01, 0.182); eHead.add(rm);
         });
-        addBox(st, 0.036, 0.014, 0.014, frMat, 0, 1.205, 0.184);
-        [[0,1.38,0.02,0.072,0],[-0.08,1.36,0.07,0.066,1],[0.09,1.36,0.06,0.066,0],[-0.15,1.31,0.03,0.064,0],[0.15,1.31,0.03,0.064,1],[0,1.35,0.11,0.062,1],[-0.17,1.24,-0.03,0.062,1],[0.17,1.24,-0.03,0.062,0],[0,1.37,-0.08,0.072,1],[-0.08,1.34,-0.13,0.068,0],[0.08,1.34,-0.13,0.068,1],[-0.15,1.26,-0.11,0.066,0],[0.15,1.26,-0.11,0.066,1],[0,1.27,-0.16,0.07,0],[-0.09,1.22,-0.16,0.064,1],[0.09,1.22,-0.16,0.064,0],[0,1.17,-0.17,0.062,1]].forEach(([x,y,z,r,c]) => addSph(r, c ? hWh : hBk, x, y, z));
+        addBox(eHead, 0.036, 0.014, 0.014, frMat, 0, 0.015, 0.184);
+        [[0,0.19,0.02,0.072,0],[-0.08,0.17,0.07,0.066,1],[0.09,0.17,0.06,0.066,0],[-0.15,0.12,0.03,0.064,0],[0.15,0.12,0.03,0.064,1],[0,0.16,0.11,0.062,1],[-0.17,0.05,-0.03,0.062,1],[0.17,0.05,-0.03,0.062,0],[0,0.18,-0.08,0.072,1],[-0.08,0.15,-0.13,0.068,0],[0.08,0.15,-0.13,0.068,1],[-0.15,0.07,-0.11,0.066,0],[0.15,0.07,-0.11,0.066,1],[0,0.08,-0.16,0.07,0],[-0.09,0.03,-0.16,0.064,1],[0.09,0.03,-0.16,0.064,0],[0,-0.02,-0.17,0.062,1]].forEach(([x,y,z,r,c]) => addSph(eHead, r, c ? hWh : hBk, x, y, z));
+        addRoomPatrol(st, { body: eBody, leftLeg: eLeftLeg, rightLeg: eRightLeg, leftArm: eLeftArm, rightArm: eRightArm, head: eHead }, [
+          { x: 0.62, z: 0.98, pause: 1.8, look: Math.PI - 0.3 },
+          { x: -0.78, z: 1.02, pause: 1.6, look: -Math.PI * 0.78 },
+          { x: 1.18, z: 0.82, pause: 1.5, look: Math.PI * 0.84 },
+        ], 0.48, 0.4, false);
         g.add(st);
       } else if (id === 'xray') {
         addBox(g, 2.1, 0.74, 0.8, M.darkMetal, -0.2, 0.37, 0.1);
@@ -566,6 +971,20 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.14, 1.95, 0.58, M.steel, 2.85, 0.98, 0);
         addBox(g, 0.08, 1.95, 1.9, M.leadGlass, -1.75, 0.98, -0.85);
         addBox(g, 0.68, 0.8, 1.3, M.white, -2.55, 0.4, -0.95);
+        // Animated Male X-Ray staff with short buzzcut (skinhead) in green scrubs
+        const xStaff = makeScrubStaff('male', 'buzzcut', false, {
+          speed: 0.62, phase: 0.7,
+          pts: [
+            { x: 1.25, z: 0.85, pause: 1.8, look: -Math.PI * 0.72 },
+            { x: 2.05, z: 0.05, pause: 1.6, look: Math.PI * 0.48 },
+            { x: 1.35, z: 1.15, pause: 0.35 },
+            { x: -0.95, z: 1.18, pause: 0.4 },
+            { x: -1.15, z: 0.75, pause: 1.9, look: -Math.PI * 0.55 },
+            { x: -0.95, z: 1.18, pause: 0.3 },
+            { x: 1.35, z: 1.15, pause: 0.3 },
+          ],
+        });
+        g.add(xStaff);
       } else if (id === 'washing') {
         addBox(g, 2.2, 0.82, 0.6, M.steel, -0.3, 0.41, -0.32);
         addBox(g, 0.68, 0.82, 0.55, M.white, 1.1, 0.41, -0.32);
@@ -583,6 +1002,31 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.76, 0.72, 1.85, M.teal, 1.5, 0.36, -0.1);
         addBox(g, 0.58, 0.84, 0.42, M.steel, -0.3, 0.42, 0.6);
         addBox(g, 0.55, 1.72, 1.4, M.white, -3.15, 0.86, 0.7);
+        // 2 Animated Female Procedure Room staff in green scrubs
+        const pf1 = makeScrubStaff('female', 'bun', true, {
+          speed: 0.56, phase: 0.2,
+          pts: [
+            { x: 0.52, z: 0.05, pause: 1.9, look: Math.PI * 0.48 },
+            { x: 0.52, z: 1.25, pause: 0.4 },
+            { x: 2.55, z: 1.15, pause: 1.4, look: -Math.PI * 0.65 },
+            { x: 2.55, z: -0.45, pause: 1.8, look: -Math.PI * 0.48 },
+            { x: 2.55, z: 1.15, pause: 0.35 },
+            { x: 0.52, z: 1.25, pause: 0.35 },
+          ],
+        });
+        g.add(pf1);
+        const pf2 = makeScrubStaff('female', 'ponytail', false, {
+          speed: 0.54, phase: 2.1,
+          pts: [
+            { x: -0.92, z: -0.05, pause: 1.7, look: -Math.PI * 0.2 },
+            { x: -2.42, z: 0.15, pause: 1.6, look: -Math.PI * 0.5 },
+            { x: -2.42, z: 1.48, pause: 1.5, look: -Math.PI * 0.55 },
+            { x: -0.82, z: 1.48, pause: 1.4, look: Math.PI * 0.9 },
+            { x: -2.42, z: 1.48, pause: 0.35 },
+            { x: -2.42, z: 0.15, pause: 0.35 },
+          ],
+        });
+        g.add(pf2);
       } else if (id === 'linen_cabinet') {
         addBox(g, 1.24, 1.88, 0.54, M.white, 0, 1.02, -0.06);
         addBox(g, 1.12, 1.24, 0.03, M.porcelain, 0, 1.26, -0.29);
@@ -638,7 +1082,7 @@ export function buildStandaloneHtml(): string {
           // Chair & seated Thai nurse at Window 2 & Window 1
           addBox(g, 0.44, 0.08, 0.44, M.green, bx, 0.46, -1.99);
           addBox(g, 0.42, 0.44, 0.06, M.green, bx, 0.72, -1.79);
-          const nr = makeSeatedNurse(); nr.position.set(bx, 0, -2.01); nr.rotation.y = Math.PI; g.add(nr);
+          const nr = makeSeatedNurse(idx * 1.65); nr.position.set(bx, 0, -2.01); nr.rotation.y = Math.PI; g.add(nr);
         });
       } else if (id === 'side_counter') {
         addBox(g, 0.86, 0.92, 3.52, M.white, 0.04, 0.46, 0);
@@ -650,11 +1094,11 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.03, 0.3, 1.32, M.clearGlass, 0.44, 1.13, 1.08);
         const s10 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.05), makeSignMat('เคาเตอร์ 10', 'COUNTER 10', '#15803d', '#ffffff'));
         s10.position.set(0.44, 2.34, 0); g.add(s10);
-        [-0.82, 0.82].forEach((sz) => {
+        [-0.82, 0.82].forEach((sz, sIdx) => {
           addBox(g, 0.04, 0.3, 0.46, M.screen, -0.02, 1.18, sz + 0.36);
           addBox(g, 0.44, 0.08, 0.44, M.green, -0.82, 0.46, sz);
           addBox(g, 0.06, 0.44, 0.42, M.green, -1.02, 0.72, sz);
-          const nr10 = makeSeatedNurse(); nr10.position.set(-0.8, 0, sz); nr10.rotation.y = Math.PI / 2; g.add(nr10);
+          const nr10 = makeSeatedNurse(3.1 + sIdx * 1.45); nr10.position.set(-0.8, 0, sz); nr10.rotation.y = Math.PI / 2; g.add(nr10);
         });
       } else if (id === 'counter13') {
         addBox(g, 0.68, 0.05, 1.44, M.oak, 0.18, 0.74, 0);
@@ -670,7 +1114,7 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.04, 0.28, 0.44, M.screen, 0.26, 0.98, 0.24);
         const s12 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.56), makeSignMat('เคาเตอร์ 12', 'DESK 12', '#15803d', '#ffffff'));
         s12.position.set(0.46, 0.92, -0.34); g.add(s12);
-        // Swivel chair + seated female staff (hair tied back in bun, yellow blouse & skirt)
+        // Swivel chair + animated seated female staff (hair tied back in bun, yellow blouse & skirt)
         addBox(g, 0.44, 0.08, 0.44, M.green, -0.42, 0.46, -0.05);
         addBox(g, 0.06, 0.44, 0.42, M.green, -0.62, 0.72, -0.05);
         const fs = new THREE.Group(); fs.position.set(-0.4, 0, -0.05); fs.rotation.y = Math.PI / 2;
@@ -678,9 +1122,9 @@ export function buildStandaloneHtml(): string {
         const ySk = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78 });
         const fSkin = new THREE.MeshStandardMaterial({ color: 0xf4c8a6, roughness: 0.66 });
         const fHair = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.52 });
-        const addFSph = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+        const addFSph = (parent, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
           const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
-          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; fs.add(m);
+          m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m);
         };
         [-0.075, 0.075].forEach((lx) => {
           addBox(fs, 0.085, 0.055, 0.17, M.darkMetal, lx, 0.028, 0.31);
@@ -690,19 +1134,26 @@ export function buildStandaloneHtml(): string {
         addBox(fs, 0.32, 0.13, 0.36, ySk, 0, 0.56, 0.09);
         const skF = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.24, 14), ySk);
         skF.position.set(0, 0.43, 0.23); skF.scale.set(1.12, 1, 0.72); fs.add(skF);
+        const fUpper = new THREE.Group(); fUpper.position.set(0, 0.62, -0.01); fs.add(fUpper);
         const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.12, 0.36, 14), yTop);
-        tr.position.set(0, 0.82, -0.01); tr.scale.set(1.18, 1, 0.84); tr.castShadow = true; fs.add(tr);
-        addFSph(0.14, yTop, 0, 0.97, -0.01, 1.32, 0.48, 0.78);
-        [-1, 1].forEach((s) => {
-          addFSph(0.068, yTop, s * 0.19, 0.93, 0.01, 0.92, 1.15, 0.95);
+        tr.position.set(0, 0.2, 0); tr.scale.set(1.18, 1, 0.84); tr.castShadow = true; fUpper.add(tr);
+        addFSph(fUpper, 0.14, yTop, 0, 0.35, 0, 1.32, 0.48, 0.78);
+        const makeFArm = (s) => {
+          const arm = new THREE.Group(); arm.position.set(s * 0.19, 0.32, 0.01);
+          addFSph(arm, 0.068, yTop, 0, -0.01, 0.01, 0.92, 1.15, 0.95);
           const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.22, 8), fSkin);
-          fa.position.set(s * 0.16, 0.785, 0.17); fa.rotation.x = Math.PI / 2 - 0.12; fa.rotation.z = s * 0.28; fs.add(fa);
-        });
-        addFSph(0.142, fSkin, 0, 1.19, 0.01, 0.96, 1.02, 0.98);
-        addFSph(0.15, fHair, 0, 1.21, -0.018, 1.0, 1.02, 1.03);
+          fa.position.set(-s * 0.03, -0.155, 0.17); fa.rotation.x = Math.PI / 2 - 0.12; fa.rotation.z = s * 0.28; arm.add(fa);
+          fUpper.add(arm); return arm;
+        };
+        const fLeftArm = makeFArm(-1);
+        const fRightArm = makeFArm(1);
+        const fHead = new THREE.Group(); fHead.position.set(0, 0.57, 0.02); fUpper.add(fHead);
+        addFSph(fHead, 0.142, fSkin, 0, 0, 0, 0.96, 1.02, 0.98);
+        addFSph(fHead, 0.15, fHair, 0, 0.02, -0.028, 1.0, 1.02, 1.03);
         const hTie = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 8, 14), yTop);
-        hTie.position.set(0, 1.21, -0.145); hTie.rotation.x = 0.25; fs.add(hTie);
-        addFSph(0.082, fHair, 0, 1.215, -0.195, 1.05, 0.96, 0.88);
+        hTie.position.set(0, 0.02, -0.155); hTie.rotation.x = 0.25; fHead.add(hTie);
+        addFSph(fHead, 0.082, fHair, 0, 0.025, -0.205, 1.05, 0.96, 0.88);
+        addDeskAnim({ upperBody: fUpper, head: fHead, leftArm: fLeftArm, rightArm: fRightArm }, 2.3, 'counter');
         g.add(fs);
       } else if (id === 'bp_station') {
         addBox(g, 0.74, 0.05, 2.3, M.oak, 0.88, 0.74, 0.15);
@@ -733,6 +1184,18 @@ export function buildStandaloneHtml(): string {
         addBox(g, 0.62, 0.62, 1.5, M.white, 1.22, 0.31, 0.25);
         addBox(g, 0.48, 0.82, 0.52, M.white, 0.28, 0.44, -0.45);
         addBox(g, 0.52, 0.36, 0.05, M.screen, 0.28, 1.32, -0.45, Math.PI / 3);
+        // Animated Doctor & consulting patient in Room 11
+        addBox(g, 0.44, 0.08, 0.44, M.darkMetal, -1.12, 0.46, -0.82);
+        addBox(g, 0.42, 0.44, 0.06, M.darkMetal, -1.12, 0.72, -1.02);
+        const doc11 = makeSeatedDoctor(11); doc11.position.set(-1.12, 0, -0.8); g.add(doc11);
+        addBox(g, 0.44, 0.44, 0.42, M.teal, -1.05, 0.22, 0.66);
+        const p11 = makeSeatedPatient({ top: 0x0d9488, bot: 0x1e293b, skin: 0xe8b58f, hair: 0xcbd5e1, hairStyle: 'short', scale: 0.96 });
+        p11.group.position.set(-1.05, 0, 0.66); p11.group.rotation.y = Math.PI; g.add(p11.group);
+        const p11BaseY = p11.upperBody.position.y;
+        roomUpdaters.push((dt, elapsed) => {
+          p11.upperBody.position.y = p11BaseY + Math.sin(elapsed * 1.9 + 5.1) * 0.006;
+          p11.head.rotation.y = Math.sin(elapsed * 0.8 + 5.1) * 0.18;
+        });
       } else if (id === 'patient_restroom' || id === 'staff_restroom') {
         addBox(g, 0.46, 0.76, 0.56, M.porcelain, 0.6, 0.38, 1.35);
         addBox(g, 0.72, 0.78, 0.48, M.white, -0.9, 0.39, 0.1);
@@ -922,6 +1385,254 @@ export function buildStandaloneHtml(): string {
       [17.6, -5.5, Math.PI / 2],
     ].forEach(([sx, sz, rotY]) => addOverheadSign(exitLeftMat, exitRightMat, 1.32, 0.48, sx, 2.68, sz, rotY, exitLeftMat));
 
+    // Living Clinic Actors: Diverse seated patients, stationary & moving wheelchairs, and animated walking patients
+    const livingGroup = new THREE.Group();
+    const idleSeated = [];
+    const movers = [];
+    const pSpecs = [
+      { top: 0x3b82f6, bot: 0x1e293b, skin: 0xf4c8a6, hair: 0x1c1917, hairStyle: 'short', scale: 1.0 },
+      { top: 0xec4899, bot: 0x334155, skin: 0xe8b58f, hair: 0x1e1916, hairStyle: 'bun', skirt: true, scale: 0.92 },
+      { top: 0x14b8a6, bot: 0x0f766e, skin: 0xd8a07a, hair: 0xcbd5e1, hairStyle: 'short', scale: 0.95 },
+      { top: 0xf59e0b, bot: 0x475569, skin: 0xf2c29d, hair: 0x94a3b8, hairStyle: 'bob', scale: 0.9 },
+      { top: 0x8b5cf6, bot: 0x1e293b, skin: 0xf4c8a6, hair: 0x292524, hairStyle: 'bun', scale: 0.93 },
+      { top: 0x10b981, bot: 0x334155, skin: 0xe8b58f, hair: 0x1c1917, hairStyle: 'short', scale: 1.02 },
+      { top: 0xf43f5e, bot: 0x475569, skin: 0xf2c29d, hair: 0x44403c, hairStyle: 'bob', skirt: true, scale: 0.91 },
+      { top: 0x0ea5e9, bot: 0x1e293b, skin: 0xd8a07a, hair: 0xcbd5e1, hairStyle: 'short', scale: 0.96 },
+    ];
+    // Diverse seated waiting patients across lobby, BP station, Counter 10, Exam 1-2, Central wing, Exam 7-9, and Door 2
+    [
+      [-15.72, -8.55, 0, 'bench'], [-14.68, -8.55, 0, 'bench'], [-12.02, -8.55, 0, 'bench'], [-10.98, -8.55, 0, 'bench'],
+      [-15.2, -6.8, 0, 'bench'], [-14.16, -6.8, 0, 'bench'], [-11.5, -6.8, 0, 'bench'],
+      [-7.78, -6.58, Math.PI / 2, 'bp'], [-7.78, -5.41, Math.PI / 2, 'bp'],
+      [-5.95, -2.25, -Math.PI / 2, 'bench'], [-5.95, -1.2, -Math.PI / 2, 'bench'],
+      [-5.95, 0.85, -Math.PI / 2, 'bench'], [-5.95, 1.9, -Math.PI / 2, 'bench'],
+      [-12.82, 2.75, 0, 'bench'], [-11.78, 2.75, 0, 'bench'],
+      [-2.18, 4.18, Math.PI, 'bench'], [-0.62, 4.18, Math.PI, 'bench'], [1.92, 4.18, Math.PI, 'bench'], [3.48, 4.18, Math.PI, 'bench'],
+      [-1.14, 5.1, 0, 'bench'], [0.42, 5.1, 0, 'bench'], [2.96, 5.1, 0, 'bench'],
+      [7.15, 2.75, 0, 'bench'], [10.65, 2.75, 0, 'bench'], [13.55, 2.75, 0, 'bench'],
+      [-1.52, -10.85, 0, 'bench'], [0.56, -10.85, 0, 'bench'], [4.28, -10.85, 0, 'bench'],
+    ].forEach(([x, z, rotY, pose], idx) => {
+      const p = makeSeatedPatient(pSpecs[idx % pSpecs.length], pose);
+      p.group.position.set(x, 0, z); p.group.rotation.y = rotY;
+      livingGroup.add(p.group);
+      idleSeated.push({ head: p.head, upperBody: p.upperBody, phase: idx * 0.93 });
+    });
+
+    // 3 Stationary wheelchair patients
+    [
+      [-16.9, -7.25, Math.PI * 0.32, 2],
+      [-6.65, 2.75, -Math.PI * 0.45, 7],
+      [8.85, -10.75, Math.PI * 0.08, 3],
+    ].forEach(([x, z, rotY, sIdx], idx) => {
+      const wc = makeWheelchair();
+      wc.group.position.set(x, 0, z); wc.group.rotation.y = rotY;
+      const wp = makeSeatedPatient(pSpecs[sIdx], 'wheelchair');
+      wc.group.add(wp.group); livingGroup.add(wc.group);
+      idleSeated.push({ head: wp.head, upperBody: wp.upperBody, phase: 4.2 + idx * 1.3 });
+    });
+
+    // 2 Moving wheelchairs pushed by caregivers along verified collision-free corridor loops
+    [
+      {
+        speed: 0.72, pIdx: 2, cIdx: 5,
+        pts: [
+          [-14.6, -5.45], [-8.8, -5.45], [-6.5, -4.6], [-4.5, -2.5], [-4.5, 3.05],
+          [3.6, 3.05], [5.8, 3.05], [5.8, 6.15], [-3.8, 6.15], [-4.5, 3.05],
+          [-4.5, -2.5], [-6.5, -4.6], [-8.8, -5.45],
+        ],
+      },
+      {
+        speed: 0.68, pIdx: 3, cIdx: 1,
+        pts: [
+          [-2.8, -9.75], [6.5, -9.75], [16.95, -9.75], [16.95, -3.45],
+          [6.5, -3.45], [-4.5, -3.45], [-4.5, -9.75],
+        ],
+      },
+    ].forEach((cfg, idx) => {
+      const unit = new THREE.Group();
+      const wc = makeWheelchair();
+      const wp = makeSeatedPatient(pSpecs[cfg.pIdx], 'wheelchair');
+      wc.group.add(wp.group); unit.add(wc.group);
+      const cg = makeArticulatedPerson(pSpecs[cfg.cIdx], true);
+      cg.group.position.set(0, 0, -0.62); unit.add(cg.group);
+      unit.position.set(cfg.pts[0][0], 0, cfg.pts[0][1]);
+      livingGroup.add(unit);
+      movers.push({
+        kind: 'wc', root: unit, person: cg, wc, pts: cfg.pts, speed: cfg.speed,
+        seg: 0, prog: 0, pause: 0, phase: idx * 2.1,
+      });
+    });
+
+    // 5 Animated walking patients across clinic corridors
+    [
+      { spec: pSpecs[0], speed: 0.92, pts: [[-16.2, -5.45], [-10.5, -5.45], [-6.5, -4.6], [-7.55, -2.2], [-7.55, 2.1], [-4.5, 2.8], [-4.5, -3.4], [-6.5, -4.6], [-10.5, -5.45]] },
+      { spec: pSpecs[4], speed: 0.86, pts: [[-13.5, 3.95], [-6.8, 3.95], [-4.5, 3.05], [5.8, 3.05], [5.8, 6.15], [-4.2, 6.15], [-4.5, 3.95]] },
+      { spec: pSpecs[2], speed: 0.78, pts: [[-4.5, -3.45], [5.2, -3.45], [16.95, -3.45], [16.95, -9.75], [5.2, -9.75], [-3.8, -9.75], [-4.5, -3.45]] },
+      { spec: pSpecs[6], speed: 0.88, pts: [[6.2, 3.05], [14.6, 3.05], [14.6, 4.1], [6.2, 4.1], [5.8, 6.15], [-1.5, 6.15], [-1.5, 3.05]] },
+      { spec: pSpecs[7], speed: 0.82, pts: [[-14.2, -5.45], [-11.8, -5.45], [-8.8, -5.45], [-11.8, -5.45]] },
+    ].forEach((cfg, idx) => {
+      const wp = makeArticulatedPerson(cfg.spec, false);
+      wp.group.position.set(cfg.pts[0][0], 0, cfg.pts[0][1]);
+      livingGroup.add(wp.group);
+      movers.push({
+        kind: 'walk', root: wp.group, person: wp, wc: null, pts: cfg.pts, speed: cfg.speed,
+        seg: idx % cfg.pts.length, prog: 0, pause: 0, phase: idx * 1.4, holdsClipboardLeft: false,
+      });
+    });
+
+    // Walking Thai Registered Nurses (white uniform + curved black-striped nurse cap + clipboard) & Green-Scrub Clinic Staff
+    function makeWalkingNurse(skinHex) {
+      const g = new THREE.Group();
+      const uMat = new THREE.MeshStandardMaterial({ color: 0xf4f5fb, roughness: 0.62, side: THREE.DoubleSide });
+      const bMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, side: THREE.DoubleSide });
+      const skinMat = makeM(skinHex, 0.65);
+      const hairMat = makeM(0x1e1916, 0.52);
+      const mkLeg = (lx) => {
+        const lg = new THREE.Group(); lg.position.set(lx, 0.76, 0);
+        const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.038, 0.68, 10), skinMat);
+        calf.position.y = -0.36; lg.add(calf);
+        addBox(lg, 0.088, 0.058, 0.19, M.porcelain, 0, -0.73, 0.03);
+        g.add(lg); return lg;
+      };
+      const leftLeg = mkLeg(-0.082), rightLeg = mkLeg(0.082);
+      const body = new THREE.Group(); body.position.set(0, 0.76, 0); g.add(body);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.185, 0.34, 14), uMat);
+      skirt.position.y = -0.08; skirt.castShadow = true; body.add(skirt);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.44, 14), uMat);
+      torso.position.y = 0.25; torso.scale.set(1.16, 1, 0.84); torso.castShadow = true; body.add(torso);
+      addSphTo(body, 0.145, uMat, 0, 0.43, 0, 1.28, 0.46, 0.78);
+      const mkArm = (side) => {
+        const arm = new THREE.Group(); arm.position.set(side * 0.19, 0.42, 0);
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.054, 0.16, 10), uMat);
+        sl.position.y = -0.07; sl.rotation.z = side * 0.18; arm.add(sl);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.27, 10), skinMat);
+        if (side === -1) {
+          fa.position.set(0.03, -0.22, 0.12); fa.rotation.x = Math.PI / 2 - 0.35; fa.rotation.z = -0.22;
+          addBox(arm, 0.2, 0.26, 0.018, M.oak, 0.08, -0.2, 0.24);
+          addBox(arm, 0.17, 0.22, 0.008, M.white, 0.08, -0.2, 0.254);
+        } else {
+          fa.position.set(0.01, -0.27, 0.02); fa.rotation.x = -0.1;
+        }
+        arm.add(fa); body.add(arm); return arm;
+      };
+      const leftArm = mkArm(-1), rightArm = mkArm(1);
+      const head = new THREE.Group(); head.position.set(0, 0.64, 0); body.add(head);
+      addSphTo(head, 0.138, skinMat, 0, 0, 0, 0.96, 1.02, 0.98);
+      addSphTo(head, 0.146, hairMat, 0, 0.016, -0.025, 1, 1, 1.03);
+      addSphTo(head, 0.072, hairMat, 0, -0.02, -0.175, 1.06, 0.92, 0.85);
+      const cg = new THREE.Group(); cg.position.set(0, 0.022, -0.022); cg.rotation.x = -0.26;
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.178, 0.11, 18, 1, true, -Math.PI * 0.45, Math.PI * 0.9), uMat);
+      arch.rotation.x = -Math.PI / 2; cg.add(arch);
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), uMat);
+      back.position.set(0, 0.005, -0.042); back.scale.set(1.02, 1.02, 0.45); cg.add(back);
+      const stp = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.179, 0.025, 18, 1, true, -Math.PI * 0.45, Math.PI * 0.9), bMat);
+      stp.position.set(0, 0.002, 0.03); stp.rotation.x = -Math.PI / 2; cg.add(stp);
+      head.add(cg);
+      return { group: g, leftLeg, rightLeg, leftArm, rightArm, body, head };
+    }
+
+    function makeWalkingScrubStaff(skinHex) {
+      const g = new THREE.Group();
+      const scMat = makeM(0x15803d, 0.78);
+      const skinMat = makeM(skinHex, 0.66);
+      const hairMat = makeM(0x1c1917, 0.58);
+      const mkLeg = (lx) => {
+        const lg = new THREE.Group(); lg.position.set(lx, 0.78, 0);
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.054, 0.72, 10), scMat);
+        tube.position.y = -0.36; tube.castShadow = true; lg.add(tube);
+        addBox(lg, 0.095, 0.06, 0.2, M.darkMetal, 0, -0.75, 0.03);
+        g.add(lg); return lg;
+      };
+      const leftLeg = mkLeg(-0.09), rightLeg = mkLeg(0.09);
+      const body = new THREE.Group(); body.position.set(0, 0.78, 0); g.add(body);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.136, 0.48, 14), scMat);
+      torso.position.y = 0.24; torso.scale.set(1.16, 1, 0.8); torso.castShadow = true; body.add(torso);
+      addBox(body, 0.062, 0.08, 0.014, M.white, -0.09, 0.31, 0.12);
+      const mkArm = (side) => {
+        const arm = new THREE.Group(); arm.position.set(side * 0.205, 0.42, 0);
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.046, 0.18, 10), scMat);
+        sl.position.y = -0.07; sl.rotation.z = side * 0.16; arm.add(sl);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.27, 10), skinMat);
+        fa.position.set(side * 0.01, -0.28, 0.02); arm.add(fa);
+        body.add(arm); return arm;
+      };
+      const leftArm = mkArm(-1), rightArm = mkArm(1);
+      const head = new THREE.Group(); head.position.set(0, 0.67, 0); body.add(head);
+      addSphTo(head, 0.142, skinMat, 0, 0, 0, 0.96, 1.03, 0.98);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.148, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+      cap.position.set(0, 0.018, -0.01); head.add(cap);
+      return { group: g, leftLeg, rightLeg, leftArm, rightArm, body, head };
+    }
+
+    // 2 Walking Thai Nurses & 1 Walking Green-Scrub Clinic Staff patrolling clinic corridors
+    [
+      {
+        person: makeWalkingNurse(0xf4c8a6), speed: 0.94, holdsClipboardLeft: true,
+        pts: [[-7.55, -3.1], [-7.55, 2.05], [-4.5, 3.05], [3.4, 3.05], [5.8, 3.05], [5.8, 6.15], [-3.9, 6.15], [-4.5, 3.05], [-4.5, -3.45], [-6.5, -4.6]],
+      },
+      {
+        person: makeWalkingNurse(0xe8b58f), speed: 0.88, holdsClipboardLeft: true,
+        pts: [[-10.2, -5.45], [-6.5, -4.6], [-4.5, -3.45], [-4.5, -9.75], [4.8, -9.75], [14.5, -9.75], [4.8, -9.75], [-4.5, -9.75], [-4.5, -3.45], [-6.5, -4.6]],
+      },
+      {
+        person: makeWalkingScrubStaff(0xe8b58f), speed: 0.9, holdsClipboardLeft: false,
+        pts: [[2.5, -9.75], [16.95, -9.75], [16.95, -3.45], [5.5, -3.45], [-4.5, -3.45], [-4.5, -9.75]],
+      },
+    ].forEach((cfg, idx) => {
+      cfg.person.group.position.set(cfg.pts[0][0], 0, cfg.pts[0][1]);
+      livingGroup.add(cfg.person.group);
+      movers.push({
+        kind: 'walk', root: cfg.person.group, person: cfg.person, wc: null, pts: cfg.pts, speed: cfg.speed,
+        seg: idx % cfg.pts.length, prog: 0, pause: 0, phase: 3.7 + idx * 1.8, holdsClipboardLeft: cfg.holdsClipboardLeft,
+      });
+    });
+    scene.add(livingGroup);
+
+    function updateLivingActors(dt, elapsed) {
+      for (let i = 0; i < roomUpdaters.length; i++) roomUpdaters[i](dt, elapsed);
+      for (let i = 0; i < idleSeated.length; i++) {
+        const it = idleSeated[i];
+        it.upperBody.position.y = (it.upperBody.userData.baseY ?? (it.upperBody.userData.baseY = it.upperBody.position.y)) + Math.sin(elapsed * 1.9 + it.phase) * 0.006;
+        it.head.rotation.y = Math.sin(elapsed * 0.75 + it.phase) * 0.22;
+      }
+      for (let i = 0; i < movers.length; i++) {
+        const m = movers[i];
+        if (m.pause > 0) {
+          m.pause -= dt;
+          m.person.leftLeg.rotation.x *= 0.85; m.person.rightLeg.rotation.x *= 0.85;
+          continue;
+        }
+        const a = m.pts[m.seg], b = m.pts[(m.seg + 1) % m.pts.length];
+        const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
+        m.prog += (m.speed * dt) / len;
+        if (m.prog >= 1) {
+          m.prog = 0; m.seg = (m.seg + 1) % m.pts.length;
+          if (m.seg % 3 === 0) m.pause = 0.75;
+        }
+        const ca = m.pts[m.seg], cb = m.pts[(m.seg + 1) % m.pts.length];
+        const nx = ca[0] + (cb[0] - ca[0]) * m.prog;
+        const nz = ca[1] + (cb[1] - ca[1]) * m.prog;
+        m.root.position.set(nx, 0, nz);
+        const targetYaw = Math.atan2(cb[0] - ca[0], cb[1] - ca[1]);
+        let diff = targetYaw - m.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        m.root.rotation.y += diff * Math.min(1, dt * 7);
+        const stride = Math.sin(elapsed * (m.kind === 'wc' ? 5.2 : 6.4) + m.phase);
+        m.person.leftLeg.rotation.x = stride * 0.44;
+        m.person.rightLeg.rotation.x = -stride * 0.44;
+        if (m.kind === 'walk') {
+          m.person.leftArm.rotation.x = m.holdsClipboardLeft ? 0 : -stride * 0.34;
+          m.person.rightArm.rotation.x = stride * 0.34;
+        } else if (m.wc) {
+          const rotStep = (m.speed * dt) / 0.28;
+          m.wc.leftWheel.rotation.x += rotStep;
+          m.wc.rightWheel.rotation.x += rotStep;
+        }
+        m.person.body.position.y = (m.person.body.userData.baseY ?? (m.person.body.userData.baseY = m.person.body.position.y)) + Math.abs(stride) * 0.024;
+      }
+    }
+
     // Interactive HUD & Camera
     let selectedId = null, hoveredId = null, animCam = false, wallTarget = 1, wallCur = 1;
     const camTo = new THREE.Vector3(), lookTo = new THREE.Vector3();
@@ -1018,9 +1729,12 @@ export function buildStandaloneHtml(): string {
     });
 
     let prev = performance.now();
+    let elapsedSim = 0;
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+      elapsedSim += dt;
+      updateLivingActors(dt, elapsedSim);
       if (animCam) {
         camera.position.x = THREE.MathUtils.damp(camera.position.x, camTo.x, 6, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, camTo.y, 6, dt);
